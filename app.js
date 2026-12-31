@@ -17,12 +17,13 @@ const S = {
   history: store.get('history', []), logged: new Set(),
   lastVisit: store.get('lastVisit', null),
   platform: 'all', length: 'any', locked: store.get('locked', false), query: '', djQuery: '', picking: new Set(),
-  queue: [], timer: null, video: new Set()
+  queue: [], timer: null, video: new Set(), premium: store.get('premium', false)
 };
 const PLAT = { mixcloud: 'Mixcloud', soundcloud: 'SoundCloud', youtube: 'YouTube' };
 // What actually plays: the audio copy of a YouTube set when there is one, unless the listener chose the video.
 const playable = (s) => (s.audio && !S.video.has(s.hid) ? { ...s, platform: s.audio.platform, embed: s.audio.embed, url: s.audio.url, viaAudio: true } : s);
 const isVideo = (s) => playable(s).platform === 'youtube';
+const handoff = (s) => S.premium && isVideo(s); // YouTube Premium: play in the YouTube app, which keeps going when locked
 const platLabel = (s) => (s.audio ? `${PLAT[s.audio.platform]} · video too` : PLAT[s.platform] + (s.platform === 'youtube' ? ' · video' : ''));
 const brandBar = (right = '') => `<div class="top"><a class="brand" href="#home" aria-label="${esc(BRAND)} home">${esc(BRAND).replace(/^Q/, '<b>Q</b>')}</a><span class="topr">${right}</span></div>`;
 const backBtn = () => `<a class="btn" href="javascript:history.back()" aria-label="Back">←</a>`;
@@ -176,7 +177,7 @@ view.addEventListener('click', (e) => {
 
 const chips = (items, cur, attr) => `<div class="chips" role="group">${items.map(([k, l]) => `<button class="chip" data-${attr}="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
 const platChips = () => chips([['all', 'All'], ['mixcloud', 'Mixcloud'], ['soundcloud', 'SoundCloud'], ['youtube', 'YouTube']], S.platform, 'plat');
-const byPlat = (s) => !s.twinOf && (S.platform === 'all' || s.platform === S.platform || s.audio?.platform === S.platform) && !(S.locked && s.platform === 'youtube' && !s.audio);
+const byPlat = (s) => !s.twinOf && (S.platform === 'all' || s.platform === S.platform || s.audio?.platform === S.platform) && !(S.locked && !S.premium && s.platform === 'youtube' && !s.audio);
 const lockChip = () => `<div class="chips"><button class="chip" id="lockChip" aria-pressed="${S.locked}">${S.locked ? '✓ ' : ''}Plays with screen locked</button></div>`;
 const catalogueEmpty = () => 'The catalogue is filling up. It updates every 30 minutes.';
 
@@ -232,6 +233,9 @@ function following() {
     <p class="sub">${S.follows.size} followed. Tap to follow or unfollow. New sets from DJs you follow show at the top of Home.</p>
     ${mine.length ? `<div class="grid" style="margin-top:12px">${mine.map((d) => djButton(d, 'toggle', true)).join('')}</div>` : ''}
     ${djSearch()}<div id="djlist">${djSections('toggle', (id) => S.follows.has(id))}</div>
+    <h2>YOUTUBE PREMIUM</h2>
+    <div class="chips"><button class="chip" id="premChip" aria-pressed="${S.premium}">${S.premium ? '✓ ' : ''}I have YouTube Premium</button></div>
+    <p class="note">On: video-only sets open in the YouTube app (tracklist taps jump to that track), where Premium keeps them playing with the screen locked. Sets with an audio copy still play here.</p>
     <h2>INSTALL</h2>
     <p class="note">On iPhone: open this page in Safari, tap Share, then Add to Home Screen.</p>
     <h2>CATALOGUE</h2>
@@ -283,16 +287,17 @@ function setPage(s) {
   const art = s.thumb ? `<div class="cover"><img src="${esc(s.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : '';
   const pl = playable(s);
   return `${brandBar(backBtn())}
-    ${vid ? `<div id="heroSlot" class="heroslot" data-hid="${s.hid}"></div>` : art}
+    ${vid && !handoff(s) ? `<div id="heroSlot" class="heroslot" data-hid="${s.hid}"></div>` : art}
     <p class="kicker">${esc(djs.map((d) => d.name).join(' · ') || s.who)}</p>
     <h1 style="margin-top:0;font-size:24px">${esc(label(s))}</h1>
     <p class="sub">${esc(s.source)} · ${ago(s.published)}${s.duration ? ' · ' + dur(s.duration) : ''} · <span class="tag">${PLAT[pl.platform]}${vid ? ' · video' : ''}</span></p>
     <div class="btns">
-      <button class="btn lime" id="playBtn" data-hid="${s.hid}">${mine && player.playing ? 'Pause ▮▮' : 'Play ▶'}</button>
+      ${handoff(s) ? `<a class="btn lime" id="ytOpen" href="https://www.youtube.com/watch?v=${esc(pl.embed)}" target="_blank" rel="noopener">Play in YouTube ▶</a>` : `<button class="btn lime" id="playBtn" data-hid="${s.hid}">${mine && player.playing ? 'Pause ▮▮' : 'Play ▶'}</button>`}
       <button class="btn" id="saveBtn" aria-pressed="${sv}">${sv ? 'Saved ✓' : 'Save'}</button>
     </div>
     ${s.audio ? `<div class="btns"><button class="btn" id="vidBtn">${vid ? 'Audio only · plays with screen locked' : 'Watch the video instead'}</button></div>` : ''}
     <p class="note">${s.audio ? (vid ? 'Video from YouTube. YouTube stops when the phone locks; switch to audio to keep listening.' : `Audio from ${esc(s.audio.source)} on ${PLAT[s.audio.platform]}: keeps playing with the screen locked.`)
+      : handoff(s) ? 'Opens in the YouTube app. With YouTube Premium it keeps playing when the phone locks.'
       : vid ? 'Video from YouTube. YouTube stops when the phone locks. No audio copy of this set has been found yet; it is checked every 30 minutes.' : 'Keeps playing with the screen locked.'}</p>
     <h2>TRACKLIST <small>${s.tracklist?.length ? s.tracklist.length + ' cues · tap to jump' : 'none published'}</small></h2>
     <div id="trks">${(s.tracklist || []).map((t, i) => `<button class="trk" data-t="${t.t}" data-i="${i}"><time>${clock(t.t)}</time><span>${esc(t.text)}</span></button>`).join('') || `<p class="note">The uploader hasn't posted timestamps for this set.</p>`}</div>
@@ -319,6 +324,7 @@ function render() {
 
 function bind(h) {
   view.querySelectorAll('[data-plat]').forEach((b) => b.onclick = () => { S.platform = b.dataset.plat; render(); });
+  const pc = $('#premChip'); if (pc) pc.onclick = () => { S.premium = !S.premium; store.set('premium', S.premium); render(); };
   const lc = $('#lockChip'); if (lc) lc.onclick = () => { S.locked = !S.locked; store.set('locked', S.locked); render(); };
   view.querySelectorAll('[data-len]').forEach((b) => b.onclick = () => { S.length = b.dataset.len; render(); });
   const startBtn = $('#startBtn');
@@ -339,7 +345,8 @@ function bind(h) {
   const s = S.setByHid.get(h);
   if (!s) return;
   // Put the platform's player on screen straight away, so the first tap can start it.
-  if (!player.current || (!player.playing && player.current.id !== s.id)) player.load(playable(s));
+  if (handoff(s)) { if (player.current?.id === s.id) player.stop(); }
+  else if (!player.current || (!player.playing && player.current.id !== s.id)) player.load(playable(s));
   else if (player.current.id === s.id && player.current.platform !== playable(s).platform && !player.playing) player.load(playable(s));
   layout();
   const vb = $('#vidBtn');
@@ -352,7 +359,7 @@ function bind(h) {
     if (was) start(s, t);
   };
 
-  $('#playBtn').onclick = () => {
+  if ($('#playBtn')) $('#playBtn').onclick = () => {
     if (player.current?.id === s.id && player.playing) return player.toggle();
     start(s);
   };
@@ -361,7 +368,9 @@ function bind(h) {
     store.set('saved', [...S.saved]);
     $('#saveBtn').textContent = S.saved.has(s.hid) ? 'Saved ✓' : 'Save';
   };
-  view.querySelectorAll('.trk').forEach((b) => b.onclick = () => start(s, Number(b.dataset.t)));
+  view.querySelectorAll('.trk').forEach((b) => b.onclick = () => handoff(s)
+    ? window.open(`https://www.youtube.com/watch?v=${playable(s).embed}&t=${Number(b.dataset.t)}s`, '_blank', 'noopener')
+    : start(s, Number(b.dataset.t)));
   S.timer = setInterval(async () => {
     if (player.current?.hid !== s.hid) return;
     const t = await player.time();
