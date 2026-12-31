@@ -1,4 +1,5 @@
 import { createPlayer } from './player.js';
+import { rankSets } from './rank.js';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -13,6 +14,7 @@ const S = {
   djs: [], sets: [], djById: new Map(), setByHid: new Map(), counts: new Map(), status: null,
   follows: new Set(store.get('follows', [])),
   saved: new Set(store.get('saved', [])),
+  history: store.get('history', []), logged: new Set(),
   lastVisit: store.get('lastVisit', null),
   platform: 'all', length: 'any', locked: store.get('locked', false), query: '', djQuery: '', picking: new Set(),
   queue: [], timer: null
@@ -24,6 +26,7 @@ const initials = (n) => n.replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(Bool
 const dur = (s) => { if (!s) return ''; const t = Math.round(s / 60), h = Math.floor(t / 60), m = t % 60; return h ? `${h}:${String(m).padStart(2, '0')}` : `${m} min`; };
 const label = (s) => s.where || s.label || s.title;
 const clock = (s) => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const views = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n));
 const nSets = (n) => (n === 1 ? '1 set' : n + ' sets');
 const count = (id) => S.counts.get(id) || 0;
 function ago(iso) {
@@ -42,16 +45,35 @@ const player = createPlayer($('#stage'), {
     $('#dock').hidden = !set;
     $('#dockHint').hidden = true;
     if (set) { $('#dockTitle').textContent = `${set.who} — ${label(set)}`; $('#dockTitle').href = '#' + set.hid; }
+    dockFollow();
     requestAnimationFrame(() => document.body.style.setProperty('--dock', set ? $('#dock').offsetHeight + 'px' : '0px'));
   },
   onState: (on) => {
     if (on) $('#dockHint').hidden = true;
+    const cur = player.current;
+    if (on && cur && !S.logged.has(cur.hid)) {
+      // Kept on this phone only: the starting point for recommendations tuned to the listener.
+      S.logged.add(cur.hid);
+      S.history = [{ hid: cur.hid, djIds: cur.djIds, source: cur.source, platform: cur.platform, t: Date.now() }, ...S.history].slice(0, 300);
+      store.set('history', S.history);
+    }
     const b = $('#playBtn');
     if (b && player.current?.hid === b.dataset.hid) b.textContent = on ? 'Pause ▮▮' : 'Play ▶';
     requestAnimationFrame(() => document.body.style.setProperty('--dock', player.current ? $('#dock').offsetHeight + 'px' : '0px'));
   }
 });
 $('#dockClose').onclick = () => player.stop();
+function dockFollow() {
+  const b = $('#dockFollow'), d = player.current?.djIds?.[0];
+  b.hidden = !d;
+  if (!d) return;
+  const on = S.follows.has(d);
+  b.setAttribute('aria-pressed', on);
+  b.setAttribute('aria-label', (on ? 'Unfollow ' : 'Follow ') + (S.djById.get(d)?.name || player.current.who));
+  b.textContent = on ? '✓' : '+';
+}
+$('#dockFollow').onclick = () => { const d = player.current?.djIds?.[0]; if (d) { toggleFollow(d); dockFollow(); if (location.hash.slice(1) === player.current.hid) render(); } };
+function toggleFollow(id) { S.follows.has(id) ? S.follows.delete(id) : S.follows.add(id); store.set('follows', [...S.follows]); }
 $('#dockNext').onclick = () => next();
 
 async function start(set, t) {
@@ -71,7 +93,7 @@ function next() {
 }
 
 // ---------- rows ----------
-function row(s, list) {
+function row(s, list, why = '') {
   const isNew = S.lastVisit && s.published > S.lastVisit;
   const ini = esc(initials(s.who)).replace(/'/g, '');
   const art = s.thumb
@@ -83,8 +105,8 @@ function row(s, list) {
     <div class="meta">
       ${dj ? `<a class="who" href="#dj-${dj}">${esc(s.who)}</a>` : `<span class="who">${esc(s.who)}</span>`}
       <a class="ttl" href="#${s.hid}" data-q="${list}">${esc(label(s))}</a>
-      <span class="line"><span class="tag">${PLAT[s.platform]}${s.platform === 'youtube' ? ' · video' : ''}</span>${s.duration ? `<span>${dur(s.duration)}</span>` : ''}<span>${ago(s.published)}</span><span>· ${esc(s.source)}</span></span>
-    </div>${isNew ? '<span class="dot" title="New since your last visit"></span>' : ''}</div>`;
+      <span class="line">${why ? `<span class="why">${why}</span>` : ''}${s.views ? `<span>${views(s.views)} ${s.platform === 'youtube' ? 'views' : 'plays'}</span>` : ''}<span class="tag">${PLAT[s.platform]}${s.platform === 'youtube' ? ' · video' : ''}</span>${s.duration ? `<span>${dur(s.duration)}</span>` : ''}<span>${ago(s.published)}</span><span>· ${esc(s.source)}</span></span>
+    </div>${dj ? `<button class="fol" data-toggle="${dj}" aria-pressed="${S.follows.has(dj)}" aria-label="${S.follows.has(dj) ? 'Unfollow' : 'Follow'} ${esc(s.who)}">${S.follows.has(dj) ? '✓' : '+'}</button>` : ''}</div>`;
 }
 const lists = {};
 function listHtml(name, sets, empty) {
@@ -123,29 +145,32 @@ const djSearch = () => `<label class="search"><svg class="i" viewBox="0 0 24 24"
   <input id="djq" type="search" value="${esc(S.djQuery)}" placeholder="Find a DJ or radio show" autocomplete="off" aria-label="Find a DJ"></label>`;
 
 // ---------- views ----------
-function home() {
-  if (!S.follows.size) return onboarding();
-  const mine = S.sets.filter((s) => s.djIds?.some((d) => S.follows.has(d)));
-  const fresh = S.lastVisit ? mine.filter((s) => s.published > S.lastVisit).length : 0;
-  return `<div class="top"><span class="brand"><b>${esc(BRAND)}</b></span><a class="btn" href="#following">Edit follows</a></div>
-    <h1>New sets</h1>
-    <p class="sub">${fresh ? `${fresh} new since your last visit · ` : ''}${nSets(mine.length)} from ${S.follows.size} you follow</p>
-    ${platChips()}${lockChip()}
-    ${listHtml('home', mine.filter(byPlat).slice(0, 150), S.sets.length ? 'Nothing from your follows on this platform yet.' : catalogueEmpty())}`;
+function card(s) {
+  const ini = esc(initials(s.who)).replace(/'/g, '');
+  return `<a class="card" href="#${s.hid}" data-q="follow-strip">
+    <span class="cart${s.thumb ? ' pic' : ''}">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('pic');this.replaceWith('${ini}')">` : ini}</span>
+    <span class="who">${esc(s.who)}</span><span class="ttl">${esc(label(s))}</span></a>`;
 }
-function onboarding() {
-  return `<div class="top"><span class="brand"><b>${esc(BRAND)}</b></span></div>
-    <h1>Pick your DJs</h1>
-    <p class="sub">Follow DJs and radio shows. Every new set they post on Mixcloud, SoundCloud or YouTube lands on your home screen.</p>
-    ${djSearch()}<div id="djlist">${djSections('pick', (id) => S.picking.has(id))}</div>
-    <div class="sticky"><button class="btn lime" id="startBtn">${S.picking.size ? `Follow ${S.picking.size} and start` : 'Pick at least one'}</button></div>`;
+function home() {
+  const curated = new Set(S.djs.filter((d) => !d.auto).map((d) => d.id));
+  const pool = S.sets.filter(byPlat);
+  const ranked = rankSets(pool, { follows: S.follows, history: S.history, curated, limit: 80 });
+  const mine = S.follows.size ? pool.filter((s) => s.djIds?.some((d) => S.follows.has(d))).slice(0, 10) : [];
+  lists['follow-strip'] = mine.map((s) => s.hid);
+  lists.home = ranked.map((r) => r.s.hid);
+  return `<div class="top"><span class="brand"><b>${esc(BRAND)}</b></span><a class="btn" href="#search" aria-label="Search">Search</a></div>
+    ${mine.length ? `<h2>FROM DJS YOU FOLLOW <small><a href="#following">${S.follows.size} followed</a></small></h2><div class="strip">${mine.map(card).join('')}</div>` : ''}
+    <h1 style="font-size:26px;margin-top:18px">Top new sets</h1>
+    <p class="sub">The last 30 days, ranked by how fast each set is being played, the DJ's track record and how new it is.${S.follows.size ? ' DJs you follow rank higher.' : ' Tap ＋ on any set to follow the DJ.'}</p>
+    ${platChips()}${lockChip()}
+    ${ranked.length ? ranked.map((r) => row(r.s, 'home', r.why)).join('') : `<p class="empty">${S.sets.length ? 'Nothing new on this platform in the last 30 days.' : catalogueEmpty()}</p>`}`;
 }
 function following() {
   const st = S.status;
   const okN = st?.sources?.filter((x) => x.ok).length ?? 0;
   const mine = S.djs.filter((d) => S.follows.has(d.id));
-  return `<h1>Following</h1>
-    <p class="sub">${S.follows.size} followed. Tap to follow or unfollow.</p>
+  return `<h1>DJs</h1>
+    <p class="sub">${S.follows.size} followed. Tap to follow or unfollow. New sets from DJs you follow show at the top of Home.</p>
     ${mine.length ? `<div class="grid" style="margin-top:12px">${mine.map((d) => djButton(d, 'toggle', true)).join('')}</div>` : ''}
     ${djSearch()}<div id="djlist">${djSections('toggle', (id) => S.follows.has(id))}</div>
     <h2>INSTALL</h2>
@@ -204,6 +229,7 @@ function setPage(s) {
       <button class="btn lime" id="playBtn" data-hid="${s.hid}">${mine && player.playing ? 'Pause ▮▮' : 'Play ▶'}</button>
       <button class="btn" id="saveBtn" aria-pressed="${sv}">${sv ? 'Saved ✓' : 'Save'}</button>
     </div>
+    <div class="btns">${(s.djIds || []).slice(0, 2).map((d) => S.djById.get(d)).filter(Boolean).map((d) => `<button class="btn ${S.follows.has(d.id) ? 'ghost-lime' : ''}" data-toggle="${d.id}">${S.follows.has(d.id) ? 'Following ' + esc(d.name) + ' ✓' : '＋ Follow ' + esc(d.name)}</button>`).join('')}</div>
     <div class="btns"><a class="btn" id="handoff" href="${esc(s.url)}" target="_blank" rel="noopener">${s.platform === 'youtube' ? 'Open in the YouTube app ↗' : 'Open in ' + PLAT[s.platform] + ' ↗'}</a></div>
     ${s.platform === 'youtube' ? `<p class="note">YouTube sets need the screen on: YouTube stops embedded videos when the phone locks. The YouTube app keeps playing with the screen locked only with YouTube Premium. For listening with your phone in your pocket, pick a Mixcloud or SoundCloud set, or turn on "Plays with screen locked" to hide video sets.</p>` : ''}
     <h2>TRACKLIST <small>${s.tracklist?.length ? s.tracklist.length + ' cues · tap to jump' : 'none published'}</small></h2>
@@ -276,10 +302,14 @@ function onPick(e) {
   if (!t || !view.contains(t)) return;
   if (t.dataset.toggle) {
     const id = t.dataset.toggle;
-    S.follows.has(id) ? S.follows.delete(id) : S.follows.add(id);
-    store.set('follows', [...S.follows]);
-    if (location.hash.startsWith('#dj-')) render();
-    else t.setAttribute('aria-pressed', S.follows.has(id));
+    toggleFollow(id);
+    dockFollow();
+    const h = location.hash.slice(1);
+    if (h.startsWith('dj-') || S.setByHid.has(h)) return render();
+    view.querySelectorAll(`[data-toggle="${CSS.escape(id)}"]`).forEach((b) => {
+      b.setAttribute('aria-pressed', S.follows.has(id));
+      if (b.classList.contains('fol')) b.textContent = S.follows.has(id) ? '✓' : '+';
+    });
   } else {
     const id = t.dataset.pick;
     S.picking.has(id) ? S.picking.delete(id) : S.picking.add(id);

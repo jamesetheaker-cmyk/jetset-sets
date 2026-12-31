@@ -86,6 +86,8 @@ export function parseMixcloud(json, source) {
     title: decode(c.name || ''),
     published: c.created_time,
     duration: c.audio_length ?? null,
+    views: c.play_count ?? null,
+    likes: c.favorite_count ?? null,
     thumb: c.pictures?.large || c.pictures?.medium || '',
     source: source.name,
     sourceKind: source.kind || 'channel',
@@ -156,7 +158,10 @@ export const slug = (s) => norm(s).replace(/ /g, '-').slice(0, 60);
 export function enrich(set, djs) {
   const found = matchDjs(set.title, djs);
   const djIds = [...new Set([...(set.djIds || []).filter((d) => !d.startsWith('a-')), ...found])];
-  const { who, where } = splitTitle(set.title);
+  let { who, where } = splitTitle(set.title);
+  // "Show name | Kiosk Radio 27.12.2026": the right side is only the station and a date, so the show is on the left.
+  const rest2 = norm(where.replace(DATE_TAIL, '').replace(/\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/g, '')).replace(norm(set.source || '~'), '').trim();
+  if (where && !rest2) ({ who, where } = splitTitle(who));
   const tracklist = set.description != null ? parseTracklist(set.description) : (set.tracklist || []);
   const { description, ...rest } = set;
   let name = djIds.length ? djs.find((d) => d.id === djIds[0])?.name || who : who;

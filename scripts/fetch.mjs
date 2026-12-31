@@ -60,17 +60,37 @@ async function youtubeViaApi(src) {
   }).filter((s) => s.embed && s.title !== 'Private video' && s.title !== 'Deleted video' && !/#shorts?\b/i.test(s.title + ' ' + s.description));
 }
 
+const setStats = (s, v) => {
+  if (!v.statistics) return;
+  s.views = Number(v.statistics.viewCount ?? 0);
+  s.likes = v.statistics.likeCount != null ? Number(v.statistics.likeCount) : null;
+  s.statsAt = new Date().toISOString();
+};
+
+// View counts move fastest in a set's first weeks: refresh the last 60 days of YouTube sets every run (1 unit per 50).
+async function refreshYouTubeStats(sets) {
+  if (!KEY) return;
+  const cutoff = Date.now() - 60 * 864e5;
+  const recent = sets.filter((s) => s.platform === 'youtube' && new Date(s.published) > cutoff);
+  for (let i = 0; i < recent.length; i += 50) {
+    const batch = recent.slice(i, i + 50);
+    const j = await get(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${batch.map((s) => s.embed).join(',')}&key=${KEY}`, 'json');
+    for (const v of j.items || []) { const s = batch.find((x) => x.embed === v.id); if (s) setStats(s, v); }
+  }
+}
+
 // Lengths, plus whether a video is actually watchable now (not a premiere or live stream yet to start).
 const notLive = new Set();
 async function youtubeDurations(sets) {
   if (!KEY) return;
   const ids = sets.filter((s) => s.platform === 'youtube').map((s) => s.embed);
   for (let i = 0; i < ids.length; i += 50) {
-    const j = await get(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails,snippet&id=${ids.slice(i, i + 50).join(',')}&key=${KEY}`, 'json');
+    const j = await get(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails,snippet,statistics&id=${ids.slice(i, i + 50).join(',')}&key=${KEY}`, 'json');
     for (const v of j.items || []) {
       const s = sets.find((x) => x.embed === v.id);
       if (!s) continue;
       s.duration = isoDuration(v.contentDetails?.duration || '');
+      setStats(s, v);
       const state = v.snippet?.liveBroadcastContent;
       if (state === 'upcoming' || state === 'live' || !s.duration) notLive.add(s.id);
     }
@@ -119,6 +139,7 @@ incoming = incoming
 
 // Re-label older sets too, so new DJs on the list pick up their back catalogue.
 const sets = merge(existing.map((s) => enrich(s, djs)), incoming).filter((s) => !notLive.has(s.id));
+try { await refreshYouTubeStats(sets); } catch (e) { status.statsError = String(e.message || e); }
 await writeFile(new URL('sets.json', root), JSON.stringify(sets));
 await writeFile(new URL('status.json', root), JSON.stringify(status, null, 2));
 
