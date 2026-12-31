@@ -1,1 +1,48 @@
-{"lastRun":null,"sources":[]}
+{
+  "lastRun": "2026-12-31T05:19:52.275Z",
+  "youtubeKey": false,
+  "sources": [
+    {
+      "name": "Boiler Room",
+      "platform": "youtube",
+      "ok": true,
+      "items": 15
+    },
+    {
+      "name": "Cercle",
+      "platform": "youtube",
+      "ok": false,
+      "error": "HTTP 503"
+    },
+    {
+      "name": "Mixmag",
+      "platform": "youtube",
+      "ok": false,
+      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+    },
+    {
+      "name": "HÖR Berlin",
+      "platform": "youtube",
+      "ok": false,
+      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+    },
+    {
+      "name": "Defected",
+      "platform": "youtube",
+      "ok": false,
+      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+    },
+    {
+      "name": "NTS Radio",
+      "platform": "mixcloud",
+      "ok": true,
+      "items": 40
+    },
+    {
+      "name": "Worldwide FM",
+      "platform": "mixcloud",
+      "ok": true,
+      "items": 30
+    }
+  ]
+}
