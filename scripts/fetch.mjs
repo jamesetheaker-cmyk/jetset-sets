@@ -60,14 +60,19 @@ async function youtubeViaApi(src) {
   }).filter((s) => s.embed && s.title !== 'Private video' && s.title !== 'Deleted video' && !/#shorts?\b/i.test(s.title + ' ' + s.description));
 }
 
+// Lengths, plus whether a video is actually watchable now (not a premiere or live stream yet to start).
+const notLive = new Set();
 async function youtubeDurations(sets) {
   if (!KEY) return;
-  const ids = sets.filter((s) => s.platform === 'youtube' && s.duration == null).map((s) => s.embed);
+  const ids = sets.filter((s) => s.platform === 'youtube').map((s) => s.embed);
   for (let i = 0; i < ids.length; i += 50) {
-    const j = await get(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids.slice(i, i + 50).join(',')}&key=${KEY}`, 'json');
+    const j = await get(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails,snippet&id=${ids.slice(i, i + 50).join(',')}&key=${KEY}`, 'json');
     for (const v of j.items || []) {
       const s = sets.find((x) => x.embed === v.id);
-      if (s) s.duration = isoDuration(v.contentDetails.duration);
+      if (!s) continue;
+      s.duration = isoDuration(v.contentDetails?.duration || '');
+      const state = v.snippet?.liveBroadcastContent;
+      if (state === 'upcoming' || state === 'live' || !s.duration) notLive.add(s.id);
     }
   }
 }
@@ -108,11 +113,12 @@ for (const src of sources) {
 try { await youtubeDurations(incoming); } catch (e) { status.durationError = String(e.message || e); }
 
 incoming = incoming
+  .filter((s) => !notLive.has(s.id))
   .filter((s) => isLongForm(s, 20))
   .map((s) => enrich(s, djs));
 
 // Re-label older sets too, so new DJs on the list pick up their back catalogue.
-const sets = merge(existing.map((s) => enrich(s, djs)), incoming);
+const sets = merge(existing.map((s) => enrich(s, djs)), incoming).filter((s) => !notLive.has(s.id));
 await writeFile(new URL('sets.json', root), JSON.stringify(sets));
 await writeFile(new URL('status.json', root), JSON.stringify(status, null, 2));
 

@@ -19,6 +19,9 @@ assert.deepEqual(splitTitle('Séance Centre - Swoon Songs w/ Moon Hymns - 4th No
 assert.equal(splitTitle('Mil Townley - 4th November 2026').who, 'Mil Townley');
 assert.equal(leadName('Chico Blanco INVITES LAFRANCESSSA'), 'Chico Blanco');
 assert.equal(leadName('HIGH JAZZ* w/ ill Dubio'), 'HIGH JAZZ');
+assert.equal(leadName(splitTitle('Max Styler House & Techno DJ Set Live From DJ Mag HQ').who), 'Max Styler');
+assert.equal(leadName(splitTitle('JAEL Energetic UKG, Dubstep & Bass Set Live From DJ Mag HQ').who), 'JAEL');
+assert.equal(leadName('Hania Rani'), 'Hania Rani');
 assert.deepEqual(matchDjs('Black Coffee & Solomun b2b | Boiler Room x Hï Ibiza', djs), ['black-coffee', 'solomun']);
 assert.deepEqual(matchDjs('Ben Bohmer live', djs), ['ben-bohmer']);
 assert.deepEqual(matchDjs('Fred again.. | Boiler Room London', djs), ['fred-again']);
@@ -64,7 +67,7 @@ writeFileSync(join(dir2, 'sets.json'), '[]');
 writeFileSync(join(dir2, 'sources.json'), JSON.stringify([{ name: 'Cercle', platform: 'youtube', kind: 'channel', handle: '@Cercle' }]));
 execFileSync('node', [new URL('./fetch.mjs', import.meta.url).pathname], { env: { ...process.env, DATA_DIR: dir2, YOUTUBE_API_KEY: 'TESTKEY', FIXTURES: new URL('./fixtures/', import.meta.url).href } });
 const yt = JSON.parse(readFileSync(join(dir2, 'sets.json')));
-assert.equal(yt.length, 1, 'the 4-minute clip is dropped');
+assert.equal(yt.length, 1, 'the 4-minute clip and the upcoming premiere are dropped');
 assert.equal(yt[0].duration, 5462);
 assert.deepEqual(yt[0].djIds, ['anyma']);
 assert.equal(yt[0].tracklist.length, 3);

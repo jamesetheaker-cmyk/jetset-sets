@@ -14,7 +14,7 @@ const S = {
   follows: new Set(store.get('follows', [])),
   saved: new Set(store.get('saved', [])),
   lastVisit: store.get('lastVisit', null),
-  platform: 'all', length: 'any', query: '', djQuery: '', picking: new Set(),
+  platform: 'all', length: 'any', locked: store.get('locked', false), query: '', djQuery: '', picking: new Set(),
   queue: [], timer: null
 };
 const PLAT = { mixcloud: 'Mixcloud', soundcloud: 'SoundCloud', youtube: 'YouTube' };
@@ -83,7 +83,7 @@ function row(s, list) {
     <div class="meta">
       ${dj ? `<a class="who" href="#dj-${dj}">${esc(s.who)}</a>` : `<span class="who">${esc(s.who)}</span>`}
       <a class="ttl" href="#${s.hid}" data-q="${list}">${esc(label(s))}</a>
-      <span class="line"><span class="tag">${PLAT[s.platform]}</span>${s.duration ? `<span>${dur(s.duration)}</span>` : ''}<span>${ago(s.published)}</span><span>· ${esc(s.source)}</span></span>
+      <span class="line"><span class="tag">${PLAT[s.platform]}${s.platform === 'youtube' ? ' · video' : ''}</span>${s.duration ? `<span>${dur(s.duration)}</span>` : ''}<span>${ago(s.published)}</span><span>· ${esc(s.source)}</span></span>
     </div>${isNew ? '<span class="dot" title="New since your last visit"></span>' : ''}</div>`;
 }
 const lists = {};
@@ -95,7 +95,8 @@ view.addEventListener('click', (e) => { const a = e.target.closest('a[data-q]');
 
 const chips = (items, cur, attr) => `<div class="chips" role="group">${items.map(([k, l]) => `<button class="chip" data-${attr}="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
 const platChips = () => chips([['all', 'All'], ['mixcloud', 'Mixcloud'], ['soundcloud', 'SoundCloud'], ['youtube', 'YouTube']], S.platform, 'plat');
-const byPlat = (s) => S.platform === 'all' || s.platform === S.platform;
+const byPlat = (s) => (S.platform === 'all' || s.platform === S.platform) && !(S.locked && s.platform === 'youtube');
+const lockChip = () => `<div class="chips"><button class="chip" id="lockChip" aria-pressed="${S.locked}">${S.locked ? '✓ ' : ''}Plays with screen locked</button></div>`;
 const catalogueEmpty = () => 'The catalogue is filling up. It updates every 30 minutes.';
 
 // ---------- DJ pickers ----------
@@ -129,7 +130,7 @@ function home() {
   return `<div class="top"><span class="brand">${esc(BRAND)}</span><a class="btn" href="#following">Edit follows</a></div>
     <h1>New sets</h1>
     <p class="sub">${fresh ? `${fresh} new since your last visit · ` : ''}${nSets(mine.length)} from ${S.follows.size} you follow</p>
-    ${platChips()}
+    ${platChips()}${lockChip()}
     ${listHtml('home', mine.filter(byPlat).slice(0, 150), S.sets.length ? 'Nothing from your follows on this platform yet.' : catalogueEmpty())}`;
 }
 function onboarding() {
@@ -161,7 +162,7 @@ function search() {
   return `<h1>Search</h1>
     <label class="search"><svg class="i" viewBox="0 0 24 24" style="color:var(--lime)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" type="search" value="${esc(S.query)}" placeholder="DJ, venue, festival, radio show" autocomplete="off" aria-label="Search sets"></label>
-    ${platChips()}
+    ${platChips()}${lockChip()}
     ${chips([['any', 'Any length'], ['h1', '1h+'], ['h2', '2h+']], S.length, 'len')}
     <div id="results">
       ${djHits.length ? `<h2>DJS &amp; SHOWS</h2><div class="grid">${djHits.map((d) => `<a class="pick" href="#dj-${d.id}"><b>${esc(d.name)}</b><span>${nSets(count(d.id))}</span></a>`).join('')}</div><h2>SETS</h2>` : ''}
@@ -183,7 +184,7 @@ function dj(id) {
     <div class="djhead"><div class="avatar">${esc(initials(d.name))}</div><div><h1 style="margin:0">${esc(d.name)}</h1><p class="sub">${esc(d.auto ? 'On ' + d.genre : d.genre)}</p></div></div>
     <div class="btns"><button class="btn ${f ? 'ghost-lime' : 'lime'}" data-toggle="${id}">${f ? 'Following ✓' : 'Follow'}</button></div>
     ${srcs.length ? `<p class="note">Found on: ${srcs.map(esc).join(' · ')}</p>` : ''}
-    ${platChips()}
+    ${platChips()}${lockChip()}
     <h2>SETS <small>${list.length}</small></h2>
     ${listHtml('dj', list, 'No sets indexed yet. New ones appear here as they are posted.')}`;
 }
@@ -203,8 +204,8 @@ function setPage(s) {
       <button class="btn lime" id="playBtn" data-hid="${s.hid}">${mine && player.playing ? 'Pause ▮▮' : 'Play ▶'}</button>
       <button class="btn" id="saveBtn" aria-pressed="${sv}">${sv ? 'Saved ✓' : 'Save'}</button>
     </div>
-    <div class="btns"><a class="btn" id="handoff" href="${esc(s.url)}" target="_blank" rel="noopener">${s.platform === 'youtube' ? 'Keep listening in YouTube ↗' : 'Open in ' + PLAT[s.platform] + ' ↗'}</a></div>
-    ${s.platform === 'youtube' ? `<p class="note">YouTube sets play as video and pause when your phone locks. Hand off to the YouTube app to keep listening; it picks up where you are.</p>` : ''}
+    <div class="btns"><a class="btn" id="handoff" href="${esc(s.url)}" target="_blank" rel="noopener">${s.platform === 'youtube' ? 'Open in the YouTube app ↗' : 'Open in ' + PLAT[s.platform] + ' ↗'}</a></div>
+    ${s.platform === 'youtube' ? `<p class="note">YouTube sets need the screen on: YouTube stops embedded videos when the phone locks. The YouTube app keeps playing with the screen locked only with YouTube Premium. For listening with your phone in your pocket, pick a Mixcloud or SoundCloud set, or turn on "Plays with screen locked" to hide video sets.</p>` : ''}
     <h2>TRACKLIST <small>${s.tracklist?.length ? s.tracklist.length + ' cues · tap to jump' : 'none published'}</small></h2>
     <div id="trks">${(s.tracklist || []).map((t, i) => `<button class="trk" data-t="${t.t}" data-i="${i}"><time>${clock(t.t)}</time><span>${esc(t.text)}</span></button>`).join('') || `<p class="note">The uploader hasn't posted timestamps for this set.</p>`}</div>
     ${upNext.length ? `<h2>UP NEXT</h2>${listHtml('queue-view', upNext, '')}` : ''}`;
@@ -227,6 +228,7 @@ function render() {
 
 function bind(h) {
   view.querySelectorAll('[data-plat]').forEach((b) => b.onclick = () => { S.platform = b.dataset.plat; render(); });
+  const lc = $('#lockChip'); if (lc) lc.onclick = () => { S.locked = !S.locked; store.set('locked', S.locked); render(); };
   view.querySelectorAll('[data-len]').forEach((b) => b.onclick = () => { S.length = b.dataset.len; render(); });
   const startBtn = $('#startBtn');
   if (startBtn) startBtn.onclick = () => { if (!S.picking.size) return; S.follows = new Set(S.picking); store.set('follows', [...S.follows]); render(); };

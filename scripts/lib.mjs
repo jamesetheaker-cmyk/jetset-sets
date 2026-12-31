@@ -145,8 +145,10 @@ export function splitTitle(title) {
 }
 
 // The lead artist or show name, for a DJ profile made from a title.
+const GENRE = '(?:house|techno|ukg|garage|dnb|d&b|drum|and|&|bass|jungle|trance|acid|disco|afro|melodic|hard|tech|progressive|minimal|dubstep|breaks|amapiano|latin|multi|genre|energetic|pumping|high|energy|fast-paced|deep|groovy|vinyl|hybrid|uk|bassline|electro|psytrance|hardgroove|,)';
+const DJSET_TAIL = new RegExp(`(?:\\s+${GENRE},?)*\\s+(?:dj|vinyl|hybrid|live)?\\s*set$`, 'i');
 export function leadName(who) {
-  return who.split(/\s+(?:w\/|with|invites|presents|b2b|b3b|vs\.?|x|&|and|feat\.?|ft\.?)\s+/i)[0]
+  return who.replace(DJSET_TAIL, '').split(/\s+(?:w\/|with|invites|presents|b2b|b3b|vs\.?|x|&|and|feat\.?|ft\.?)\s+/i)[0]
     .replace(/\s*[([].*?[)\]]\s*/g, ' ').replace(/[*]+/g, '').trim();
 }
 export const slug = (s) => norm(s).replace(/ /g, '-').slice(0, 60);
