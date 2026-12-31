@@ -158,7 +158,7 @@ function row(s, list, why = '') {
       <span class="who">${esc(s.who)}</span>
       <a class="ttl" href="#${s.hid}" data-q="${list}">${esc(label(s))}</a>
       <span class="line">${why ? `<span class="why">${why}</span>` : ''}${s.views ? `<span>${views(s.views)} ${s.platform === 'youtube' ? 'views' : 'plays'}</span>` : ''}${s.duration ? `<span>${dur(s.duration)}</span>` : ''}</span>
-      <span class="line2">${ago(s.published)} · ${esc(s.source)} · <b>${PLAT[s.audio?.platform || s.platform]}</b></span>
+      <span class="line2"><span class="src">${ago(s.published)} · ${esc(s.source)} ·</span><span class="tag">${PLAT[s.audio?.platform || s.platform]}</span></span>
     </div>${dj ? `<button class="fol" data-toggle="${dj}" aria-pressed="${S.follows.has(dj)}" aria-label="${S.follows.has(dj) ? 'Unfollow' : 'Follow'} ${esc(s.who)}">${S.follows.has(dj) ? '✓' : '+'}</button>` : ''}</div>`;
 }
 const lists = {};

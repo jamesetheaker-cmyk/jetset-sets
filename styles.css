@@ -110,4 +110,5 @@ body.ytmini .dockart,body.ytmini .dockfol,body.ytmini #dockHint{display:none}
 body.ytmini .dockmeta b{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 body.ytmini #stage{flex:none;width:200px;height:200px;margin:0;border:0;border-left:1px solid var(--line);background:#000}
 body.ytmini #stage iframe,body.ytmini #stage .yt{width:200px!important;height:200px!important;min-height:0;aspect-ratio:auto}
-.line2{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.line2 b{color:#cfcfcf;font-weight:700}
+.line2{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--dim)}.line2 .src{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}.line2 b{color:#cfcfcf;font-weight:700}
+.line2 .tag{flex:none}
