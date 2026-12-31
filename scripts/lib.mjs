@@ -223,3 +223,7 @@ export function pairTwins(sets, { maxDays = 45 } = {}) {
   }
   return out;
 }
+
+// Not DJ sets: production tutorials, interviews, trailers and the like that channels also upload.
+const NOT_A_SET = /\b(from scratch|tutorial|how to|masterclass|in the studio|track breakdown|breaks down|making of|behind the scenes|interview|documentary|trailer|teaser|aftermovie|unboxing|q ?& ?a|reacts?|explains?|gear tour|studio tour)\b|\bmakes? (?:an? )?(?:[\w-]+ ){0,3}(?:track|beat|tune|song)\b/i;
+export const isSet = (s, exclude = []) => !NOT_A_SET.test(s.title || '') && !exclude.includes(s.id);

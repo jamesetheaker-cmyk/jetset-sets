@@ -122,3 +122,11 @@ console.log('ranking checks passed');
   assert(pairTwins(out).filter((s) => s.audio).length === 2, 're-pairing is stable');
   console.log('twin checks passed');
 }
+
+{
+  const { isSet } = await import('./lib.mjs');
+  assert(!isSet({ title: 'Max Styler Makes A Tech-House Track From Scratch' }), 'production tutorial is not a set');
+  assert(isSet({ title: 'Max Styler | Boiler Room Miami' }), 'a set is a set');
+  assert(isSet({ title: 'Peggy Gou DJ set' }) && !isSet({ id: 'yt:x', title: 'Peggy Gou DJ set' }, ['yt:x']), 'manual exclude list works');
+  console.log('not-a-set checks passed');
+}

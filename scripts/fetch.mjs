@@ -1,7 +1,7 @@
 // Polls every source in data/sources.json and updates data/sets.json.
 // Run: node scripts/fetch.mjs   (Node 20+). Optional env: YOUTUBE_API_KEY.
 import { readFile, writeFile } from 'node:fs/promises';
-import { parseYouTubeFeed, parseMixcloud, parseSoundCloudRss, enrich, isLongForm, merge, isoDuration, pairTwins } from './lib.mjs';
+import { parseYouTubeFeed, parseMixcloud, parseSoundCloudRss, enrich, isLongForm, merge, isoDuration, pairTwins, isSet } from './lib.mjs';
 
 const root = process.env.DATA_DIR ? new URL('file://' + process.env.DATA_DIR.replace(/\/?$/, '/')) : new URL('../data/', import.meta.url);
 const read = async (f, d) => { try { return JSON.parse(await readFile(new URL(f, root), 'utf8')); } catch { return d; } };
@@ -129,6 +129,7 @@ async function fromSource(src) {
 const sources = await read('sources.json', []);
 const djs = await read('djs.json', []);
 const existing = await read('sets.json', []);
+const exclude = await read('exclude.json', []); // set ids removed by hand
 const status = { lastRun: new Date().toISOString(), youtubeKey: !!KEY, sources: [] };
 let incoming = [];
 
@@ -151,12 +152,14 @@ try { await youtubeDurations(incoming); } catch (e) { status.durationError = Str
 incoming = incoming
   .filter((s) => !notLive.has(s.id))
   .filter((s) => isLongForm(s, 20))
+  .filter((s) => isSet(s, exclude))
   .map((s) => enrich(s, djs));
 
 // Re-label older sets too, so new DJs on the list pick up their back catalogue.
 const scCutoff = Date.now() - 120 * 864e5;
 let sets = merge(existing.map((s) => enrich(s, djs)), incoming).filter((s) => !notLive.has(s.id))
-  .filter((s) => s.platform !== 'soundcloud' || new Date(s.published) >= scCutoff);
+  .filter((s) => s.platform !== 'soundcloud' || new Date(s.published) >= scCutoff)
+  .filter((s) => isSet(s, exclude));
 sets = pairTwins(sets);
 status.twins = sets.filter((s) => s.audio).length;
 try { await refreshYouTubeStats(sets); } catch (e) { status.statsError = String(e.message || e); }
