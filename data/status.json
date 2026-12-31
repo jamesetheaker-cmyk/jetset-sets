@@ -1,5 +1,5 @@
 {
-  "lastRun": "2026-12-31T07:24:37.319Z",
+  "lastRun": "2026-12-31T07:25:58.204Z",
   "youtubeKey": true,
   "sources": [
     {
@@ -108,19 +108,13 @@
       "name": "Boiler Room (SoundCloud)",
       "platform": "soundcloud",
       "ok": true,
-      "items": 23
+      "items": 7
     },
     {
       "name": "The Lot Radio (SoundCloud)",
       "platform": "soundcloud",
       "ok": true,
-      "items": 500
-    },
-    {
-      "name": "Keep Hush (SoundCloud)",
-      "platform": "soundcloud",
-      "ok": false,
-      "error": "HTTP 404"
+      "items": 7
     },
     {
       "name": "Defected (SoundCloud)",
@@ -129,23 +123,17 @@
       "items": 0
     },
     {
-      "name": "Mixmag (SoundCloud)",
-      "platform": "soundcloud",
-      "ok": true,
-      "items": 83
-    },
-    {
       "name": "Tomorrowland (SoundCloud)",
       "platform": "soundcloud",
       "ok": true,
-      "items": 282
+      "items": 16
     },
     {
       "name": "Cercle (SoundCloud)",
       "platform": "soundcloud",
       "ok": true,
-      "items": 83
+      "items": 3
     }
   ],
-  "twins": 8
+  "twins": 7
 }
