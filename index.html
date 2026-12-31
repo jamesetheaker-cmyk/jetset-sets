@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Q.Aggregate · every DJ set</title>
+<title>Q.aggregator · every DJ set</title>
 <meta name="description" content="Every new DJ set from Mixcloud, SoundCloud and YouTube in one place. Follow DJs, search by venue or festival, play sets with tracklists.">
-<meta name="application-name" content="Q.Aggregate">
+<meta name="application-name" content="Q.aggregator">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Q.Aggregate">
+<meta name="apple-mobile-web-app-title" content="Q.aggregator">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -23,7 +23,8 @@
 
 <div id="dock" hidden>
   <div class="dockbar">
-    <a id="dockTitle" href="#home"></a>
+    <a id="dockLink" class="docklink" href="#home"><span id="dockArt" class="dockart"></span><span class="dockmeta"><b id="dockTitle"></b><small id="dockSub"></small></span></a>
+    <button id="dockPlay" class="dockplay" aria-label="Play">▶</button>
     <button id="dockFollow" class="dockfol" hidden aria-label="Follow">+</button>
     <button id="dockNext" aria-label="Next set"><svg class="i" viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button>
     <button id="dockClose" aria-label="Stop and close player"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>

@@ -50,7 +50,12 @@ const player = createPlayer($('#stage'), {
   onChange: (set) => {
     $('#dock').hidden = !set;
     $('#dockHint').hidden = true;
-    if (set) { $('#dockTitle').textContent = `${set.who} — ${label(set)}`; $('#dockTitle').href = '#' + set.hid; }
+    if (set) {
+      $('#dockTitle').textContent = label(set);
+      $('#dockLink').href = '#' + set.hid;
+      $('#dockArt').innerHTML = set.thumb ? `<img src="${esc(set.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+    }
+    dockState();
     dockFollow();
     layout();
   },
@@ -63,6 +68,7 @@ const player = createPlayer($('#stage'), {
       S.history = [{ hid: cur.hid, djIds: cur.djIds, source: cur.source, platform: cur.platform, t: Date.now() }, ...S.history].slice(0, 300);
       store.set('history', S.history);
     }
+    dockState();
     const b = $('#playBtn');
     if (b && player.current?.hid === b.dataset.hid) b.textContent = on ? 'Pause ▮▮' : 'Play ▶';
     layout();
@@ -72,11 +78,17 @@ const player = createPlayer($('#stage'), {
 // A YouTube video sits at the top of its own set page, full width, like cover art. Anywhere else it
 // rides in the player bar. The player is never moved in the page (that would restart it): the bar
 // itself is placed over a slot in the set page.
+// Away from its page a YouTube video is paused and folded into the bar: YouTube's rules don't allow
+// a video to keep playing hidden or smaller than 200 x 200 px. Tap the bar to go back and carry on.
 function layout() {
   requestAnimationFrame(() => {
     const cur = player.current, slot = $('#heroSlot'), dock = $('#dock');
     const hero = !!(cur && slot && cur.platform === 'youtube' && slot.dataset.hid === cur.hid);
+    const folded = !!(cur && cur.platform === 'youtube' && !hero);
+    if (folded) player.pause();
     document.body.classList.toggle('hero', hero);
+    document.body.classList.toggle('ytmin', folded);
+    dockState();
     if (hero) {
       slot.style.height = $('#stage').offsetHeight + 'px';
       dock.style.top = (slot.getBoundingClientRect().top + window.scrollY) + 'px';
@@ -89,6 +101,21 @@ function layout() {
 }
 window.addEventListener('resize', layout);
 $('#dockClose').onclick = () => player.stop();
+function dockState() {
+  const cur = player.current;
+  if (!cur) return;
+  const folded = document.body.classList.contains('ytmin');
+  $('#dockSub').textContent = folded ? 'Paused · tap to return' : `${cur.who} · ${PLAT[cur.platform]}`;
+  $('#dockPlay').textContent = player.playing ? '❚❚' : '▶';
+  $('#dockPlay').setAttribute('aria-label', player.playing ? 'Pause' : 'Play');
+  $('#dock').classList.toggle('on', player.playing);
+}
+$('#dockPlay').onclick = () => {
+  const cur = player.current;
+  if (!cur) return;
+  if (document.body.classList.contains('ytmin')) { location.hash = cur.hid; setTimeout(() => start(S.setByHid.get(cur.hid) || cur), 300); return; }
+  if (player.playing) player.pause(); else start(S.setByHid.get(cur.hid) || cur);
+};
 function dockFollow() {
   const b = $('#dockFollow'), d = player.current?.djIds?.[0];
   b.hidden = !d;
@@ -286,6 +313,7 @@ function render() {
     : h.startsWith('dj-') ? dj(h.slice(3)) : isSet ? setPage(S.setByHid.get(h)) : home();
   view.innerHTML = html;
   bind(h);
+  layout();
   window.scrollTo(0, 0);
 }
 

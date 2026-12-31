@@ -77,9 +77,9 @@ export function createPlayer(stage, { onEnded, onChange, onState }) {
       }).catch(() => {});
     } else if (set.platform === 'soundcloud') {
       const f = document.createElement('iframe');
-      f.height = 166; f.allow = 'autoplay';
+      f.height = 20; f.allow = 'autoplay';
       f.title = 'SoundCloud player: ' + set.title;
-      f.src = `https://w.soundcloud.com/player/?visual=false&auto_play=${autoplay}&color=%23c6ff3a&url=` + encodeURIComponent(set.embed);
+      f.src = `https://w.soundcloud.com/player/?visual=false&show_artwork=false&auto_play=${autoplay}&color=%23c6ff3a&url=` + encodeURIComponent(set.embed);
       stage.appendChild(f);
       loadScript('https://w.soundcloud.com/player/api.js').then(() => {
         if (my !== gen || !window.SC) return;
@@ -113,6 +113,7 @@ export function createPlayer(stage, { onEnded, onChange, onState }) {
   return {
     load, play, stop,
     toggle: () => api && (playing ? api.pause() : api.play()),
+    pause: () => { if (api && playing) api.pause(); },
     seek: (s) => api?.seek(s),
     time: () => (api ? api.time() : Promise.resolve(0)),
     get current() { return cur; },

@@ -1,6 +1,6 @@
 {
-  "name": "Q.Aggregate",
-  "short_name": "Q.Aggregate",
+  "name": "Q.aggregator",
+  "short_name": "Q.aggregator",
   "description": "Every new DJ set from Mixcloud, SoundCloud and YouTube in one place.",
   "start_url": "./#home",
   "scope": "./",
