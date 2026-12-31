@@ -1,9 +1,121 @@
 [
-  {"name": "Boiler Room", "platform": "youtube", "kind": "channel", "channelId": "UCGBpxWJr9FNOcFYA5GkKrMg", "handle": "@boilerroom"},
-  {"name": "Cercle", "platform": "youtube", "kind": "channel", "channelId": "UCPKT_csvP72boVX0XrMtagQ", "handle": "@Cercle"},
-  {"name": "Mixmag", "platform": "youtube", "kind": "channel", "handle": "@Mixmag"},
-  {"name": "HÖR Berlin", "platform": "youtube", "kind": "channel", "handle": "@HOERBERLIN"},
-  {"name": "Defected", "platform": "youtube", "kind": "channel", "handle": "@defectedrecords"},
-  {"name": "NTS Radio", "platform": "mixcloud", "kind": "radio", "user": "NTSRadio", "limit": 40},
-  {"name": "Worldwide FM", "platform": "mixcloud", "kind": "radio", "user": "worldwidefm", "limit": 30}
+ {
+  "name": "Boiler Room",
+  "platform": "youtube",
+  "kind": "channel",
+  "channelId": "UCGBpxWJr9FNOcFYA5GkKrMg",
+  "handle": "@boilerroom"
+ },
+ {
+  "name": "Cercle",
+  "platform": "youtube",
+  "kind": "channel",
+  "handle": "@Cercle"
+ },
+ {
+  "name": "Mixmag",
+  "platform": "youtube",
+  "kind": "channel",
+  "handle": "@Mixmag"
+ },
+ {
+  "name": "HÖR Berlin",
+  "platform": "youtube",
+  "kind": "channel",
+  "handle": "@HOERBERLIN"
+ },
+ {
+  "name": "Defected",
+  "platform": "youtube",
+  "kind": "channel",
+  "handle": "@defectedrecords"
+ },
+ {
+  "name": "DJ Mag",
+  "platform": "youtube",
+  "kind": "channel",
+  "handle": "@DJMagTV"
+ },
+ {
+  "name": "The Lot Radio",
+  "platform": "youtube",
+  "kind": "channel",
+  "handle": "@TheLotRadio"
+ },
+ {
+  "name": "Keep Hush",
+  "platform": "youtube",
+  "kind": "channel",
+  "handle": "@KEEPHUSH"
+ },
+ {
+  "name": "Tomorrowland",
+  "platform": "youtube",
+  "kind": "channel",
+  "handle": "@tomorrowland"
+ },
+ {
+  "name": "Afterlife",
+  "platform": "youtube",
+  "kind": "channel",
+  "handle": "@Afterlife"
+ },
+ {
+  "name": "NTS Radio",
+  "platform": "mixcloud",
+  "kind": "radio",
+  "user": "NTSRadio",
+  "limit": 50
+ },
+ {
+  "name": "Worldwide FM",
+  "platform": "mixcloud",
+  "kind": "radio",
+  "user": "worldwidefm",
+  "limit": 40
+ },
+ {
+  "name": "Rinse FM",
+  "platform": "mixcloud",
+  "kind": "radio",
+  "user": "rinsefm",
+  "limit": 40
+ },
+ {
+  "name": "The Lot Radio (Mixcloud)",
+  "platform": "mixcloud",
+  "kind": "radio",
+  "user": "TheLotRadio",
+  "limit": 40
+ },
+ {
+  "name": "Kiosk Radio",
+  "platform": "mixcloud",
+  "kind": "radio",
+  "user": "kioskradio",
+  "limit": 30
+ },
+ {
+  "name": "Defected Radio",
+  "platform": "mixcloud",
+  "kind": "radio",
+  "user": "defected",
+  "limit": 30
+ },
+ {
+  "name": "Honey Dijon",
+  "platform": "mixcloud",
+  "kind": "dj",
+  "dj": "honey-dijon",
+  "user": "honeydijon",
+  "limit": 20
+ },
+ {
+  "name": "Carl Cox",
+  "platform": "mixcloud",
+  "kind": "dj",
+  "dj": "carl-cox",
+  "user": "carlcox",
+  "limit": 20
+ }
 ]

@@ -78,11 +78,10 @@ try { await youtubeDurations(incoming); } catch (e) { status.durationError = Str
 
 incoming = incoming
   .filter((s) => isLongForm(s, 20))
-  .map((s) => enrich(s, djs))
-  // A collector channel's set counts only if it names a DJ we know, or it is a radio show.
-  .filter((s) => s.djIds.length || s.sourceKind === 'radio' || s.sourceKind === 'dj');
+  .map((s) => enrich(s, djs));
 
-const sets = merge(existing, incoming);
+// Re-label older sets too, so new DJs on the list pick up their back catalogue.
+const sets = merge(existing.map((s) => enrich(s, djs)), incoming);
 await writeFile(new URL('sets.json', root), JSON.stringify(sets));
 await writeFile(new URL('status.json', root), JSON.stringify(status, null, 2));
 

@@ -10,32 +10,312 @@
   "genre": "Techno"
  },
  {
-  "id": "peggy-gou",
-  "name": "Peggy Gou",
-  "genre": "House"
+  "id": "carl-cox",
+  "name": "Carl Cox",
+  "genre": "Techno"
  },
  {
-  "id": "black-coffee",
-  "name": "Black Coffee",
-  "genre": "Afro house"
+  "id": "nina-kraviz",
+  "name": "Nina Kraviz",
+  "genre": "Techno"
+ },
+ {
+  "id": "richie-hawtin",
+  "name": "Richie Hawtin",
+  "genre": "Techno"
+ },
+ {
+  "id": "boris-brejcha",
+  "name": "Boris Brejcha",
+  "genre": "Techno"
+ },
+ {
+  "id": "ellen-allien",
+  "name": "Ellen Allien",
+  "genre": "Techno"
+ },
+ {
+  "id": "sama-abdulhadi",
+  "name": "Sama' Abdulhadi",
+  "genre": "Techno",
+  "aliases": [
+   "Sama Abdulhadi"
+  ]
+ },
+ {
+  "id": "adam-beyer",
+  "name": "Adam Beyer",
+  "genre": "Techno"
+ },
+ {
+  "id": "enrico-sangiuliano",
+  "name": "Enrico Sangiuliano",
+  "genre": "Techno"
+ },
+ {
+  "id": "reinier-zonneveld",
+  "name": "Reinier Zonneveld",
+  "genre": "Techno"
+ },
+ {
+  "id": "i-hate-models",
+  "name": "I Hate Models",
+  "genre": "Techno"
+ },
+ {
+  "id": "indira-paganotto",
+  "name": "Indira Paganotto",
+  "genre": "Techno"
+ },
+ {
+  "id": "klangkuenstler",
+  "name": "Klangkuenstler",
+  "genre": "Techno"
+ },
+ {
+  "id": "kobosil",
+  "name": "Kobosil",
+  "genre": "Techno"
+ },
+ {
+  "id": "ben-klock",
+  "name": "Ben Klock",
+  "genre": "Techno"
+ },
+ {
+  "id": "marcel-dettmann",
+  "name": "Marcel Dettmann",
+  "genre": "Techno"
+ },
+ {
+  "id": "dax-j",
+  "name": "Dax J",
+  "genre": "Techno"
+ },
+ {
+  "id": "paula-temple",
+  "name": "Paula Temple",
+  "genre": "Techno"
+ },
+ {
+  "id": "sven-vath",
+  "name": "Sven Väth",
+  "genre": "Techno",
+  "aliases": [
+   "Sven Vath"
+  ]
+ },
+ {
+  "id": "jeff-mills",
+  "name": "Jeff Mills",
+  "genre": "Techno"
+ },
+ {
+  "id": "kolsch",
+  "name": "Kölsch",
+  "genre": "Techno",
+  "aliases": [
+   "Kolsch"
+  ]
+ },
+ {
+  "id": "joseph-capriati",
+  "name": "Joseph Capriati",
+  "genre": "Techno"
+ },
+ {
+  "id": "marco-carola",
+  "name": "Marco Carola",
+  "genre": "Techno"
+ },
+ {
+  "id": "loco-dice",
+  "name": "Loco Dice",
+  "genre": "Techno"
+ },
+ {
+  "id": "nicole-moudaber",
+  "name": "Nicole Moudaber",
+  "genre": "Techno"
+ },
+ {
+  "id": "deborah-de-luca",
+  "name": "Deborah De Luca",
+  "genre": "Techno"
+ },
+ {
+  "id": "anfisa-letyago",
+  "name": "Anfisa Letyago",
+  "genre": "Techno"
+ },
+ {
+  "id": "hector-oaks",
+  "name": "Hector Oaks",
+  "genre": "Techno"
+ },
+ {
+  "id": "vtss",
+  "name": "VTSS",
+  "genre": "Techno"
+ },
+ {
+  "id": "ben-sims",
+  "name": "Ben Sims",
+  "genre": "Techno"
+ },
+ {
+  "id": "chris-liebing",
+  "name": "Chris Liebing",
+  "genre": "Techno"
+ },
+ {
+  "id": "len-faki",
+  "name": "Len Faki",
+  "genre": "Techno"
+ },
+ {
+  "id": "dvs1",
+  "name": "DVS1",
+  "genre": "Techno"
+ },
+ {
+  "id": "tale-of-us",
+  "name": "Tale Of Us",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "anyma",
+  "name": "Anyma",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "stephan-bodzin",
+  "name": "Stephan Bodzin",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "mind-against",
+  "name": "Mind Against",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "agents-of-time",
+  "name": "Agents Of Time",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "innellea",
+  "name": "Innellea",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "massano",
+  "name": "Massano",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "argy",
+  "name": "Argy",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "artbat",
+  "name": "ARTBAT",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "adriatique",
+  "name": "Adriatique",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "mathame",
+  "name": "Mathame",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "maceo-plex",
+  "name": "Maceo Plex",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "monolink",
+  "name": "Monolink",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "ben-bohmer",
+  "name": "Ben Böhmer",
+  "genre": "Melodic house & techno",
+  "aliases": [
+   "Ben Bohmer"
+  ]
+ },
+ {
+  "id": "lane-8",
+  "name": "Lane 8",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "yotto",
+  "name": "Yotto",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "nora-en-pure",
+  "name": "Nora En Pure",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "tinlicker",
+  "name": "Tinlicker",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "rufus-du-sol",
+  "name": "RÜFÜS DU SOL",
+  "genre": "Melodic house & techno",
+  "aliases": [
+   "Rufus Du Sol"
+  ]
+ },
+ {
+  "id": "bob-moses",
+  "name": "Bob Moses",
+  "genre": "Melodic house & techno"
  },
  {
   "id": "solomun",
   "name": "Solomun",
-  "genre": "House"
+  "genre": "Melodic house & techno"
  },
  {
-  "id": "fred-again",
-  "name": "Fred again..",
-  "genre": "Electronic",
+  "id": "ame",
+  "name": "Âme",
+  "genre": "Melodic house & techno",
   "aliases": [
-   "Fred again"
+   "Ame"
   ]
  },
  {
-  "id": "carl-cox",
-  "name": "Carl Cox",
-  "genre": "Techno"
+  "id": "dixon",
+  "name": "Dixon",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "kevin-de-vries",
+  "name": "Kevin de Vries",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "colyn",
+  "name": "Colyn",
+  "genre": "Melodic house & techno"
+ },
+ {
+  "id": "peggy-gou",
+  "name": "Peggy Gou",
+  "genre": "House"
  },
  {
   "id": "honey-dijon",
@@ -43,17 +323,305 @@
   "genre": "House"
  },
  {
-  "id": "four-tet",
-  "name": "Four Tet",
-  "genre": "Electronic"
+  "id": "jamie-jones",
+  "name": "Jamie Jones",
+  "genre": "House"
  },
  {
-  "id": "ben-bohmer",
-  "name": "Ben Böhmer",
-  "genre": "Melodic house",
+  "id": "seth-troxler",
+  "name": "Seth Troxler",
+  "genre": "House"
+ },
+ {
+  "id": "fisher",
+  "name": "Fisher",
+  "genre": "House"
+ },
+ {
+  "id": "chris-lake",
+  "name": "Chris Lake",
+  "genre": "House"
+ },
+ {
+  "id": "john-summit",
+  "name": "John Summit",
+  "genre": "House"
+ },
+ {
+  "id": "dom-dolla",
+  "name": "Dom Dolla",
+  "genre": "House"
+ },
+ {
+  "id": "mau-p",
+  "name": "Mau P",
+  "genre": "House"
+ },
+ {
+  "id": "chris-stussy",
+  "name": "Chris Stussy",
+  "genre": "House"
+ },
+ {
+  "id": "prospa",
+  "name": "Prospa",
+  "genre": "House"
+ },
+ {
+  "id": "mochakk",
+  "name": "Mochakk",
+  "genre": "House"
+ },
+ {
+  "id": "hot-since-82",
+  "name": "Hot Since 82",
+  "genre": "House"
+ },
+ {
+  "id": "kerri-chandler",
+  "name": "Kerri Chandler",
+  "genre": "House"
+ },
+ {
+  "id": "folamour",
+  "name": "Folamour",
+  "genre": "House"
+ },
+ {
+  "id": "kettama",
+  "name": "Kettama",
+  "genre": "House"
+ },
+ {
+  "id": "patrick-topping",
+  "name": "Patrick Topping",
+  "genre": "House"
+ },
+ {
+  "id": "michael-bibi",
+  "name": "Michael Bibi",
+  "genre": "House"
+ },
+ {
+  "id": "vintage-culture",
+  "name": "Vintage Culture",
+  "genre": "House"
+ },
+ {
+  "id": "purple-disco-machine",
+  "name": "Purple Disco Machine",
+  "genre": "House"
+ },
+ {
+  "id": "duke-dumont",
+  "name": "Duke Dumont",
+  "genre": "House"
+ },
+ {
+  "id": "gorgon-city",
+  "name": "Gorgon City",
+  "genre": "House"
+ },
+ {
+  "id": "eli-brown",
+  "name": "Eli Brown",
+  "genre": "House"
+ },
+ {
+  "id": "cloonee",
+  "name": "Cloonee",
+  "genre": "House"
+ },
+ {
+  "id": "hugel",
+  "name": "Hugel",
+  "genre": "House"
+ },
+ {
+  "id": "max-dean",
+  "name": "Max Dean",
+  "genre": "House"
+ },
+ {
+  "id": "luke-dean",
+  "name": "Luke Dean",
+  "genre": "House"
+ },
+ {
+  "id": "paco-osuna",
+  "name": "Paco Osuna",
+  "genre": "House"
+ },
+ {
+  "id": "marco-faraone",
+  "name": "Marco Faraone",
+  "genre": "House"
+ },
+ {
+  "id": "joshwa",
+  "name": "Joshwa",
+  "genre": "House"
+ },
+ {
+  "id": "josh-baker",
+  "name": "Josh Baker",
+  "genre": "House"
+ },
+ {
+  "id": "sonny-fodera",
+  "name": "Sonny Fodera",
+  "genre": "House"
+ },
+ {
+  "id": "diplo",
+  "name": "Diplo",
+  "genre": "House"
+ },
+ {
+  "id": "gerd-janson",
+  "name": "Gerd Janson",
+  "genre": "House"
+ },
+ {
+  "id": "hunee",
+  "name": "Hunee",
+  "genre": "House"
+ },
+ {
+  "id": "palms-trax",
+  "name": "Palms Trax",
+  "genre": "House"
+ },
+ {
+  "id": "job-jobse",
+  "name": "Job Jobse",
+  "genre": "House"
+ },
+ {
+  "id": "mall-grab",
+  "name": "Mall Grab",
+  "genre": "House"
+ },
+ {
+  "id": "dj-boring",
+  "name": "DJ Boring",
+  "genre": "House"
+ },
+ {
+  "id": "moodymann",
+  "name": "Moodymann",
+  "genre": "House"
+ },
+ {
+  "id": "theo-parrish",
+  "name": "Theo Parrish",
+  "genre": "House"
+ },
+ {
+  "id": "ricardo-villalobos",
+  "name": "Ricardo Villalobos",
+  "genre": "House"
+ },
+ {
+  "id": "raresh",
+  "name": "Raresh",
+  "genre": "House"
+ },
+ {
+  "id": "sonja-moonear",
+  "name": "Sonja Moonear",
+  "genre": "House"
+ },
+ {
+  "id": "dj-koze",
+  "name": "DJ Koze",
+  "genre": "House"
+ },
+ {
+  "id": "laurent-garnier",
+  "name": "Laurent Garnier",
+  "genre": "House"
+ },
+ {
+  "id": "carl-craig",
+  "name": "Carl Craig",
+  "genre": "House"
+ },
+ {
+  "id": "tiga",
+  "name": "Tiga",
+  "genre": "House"
+ },
+ {
+  "id": "erol-alkan",
+  "name": "Erol Alkan",
+  "genre": "House"
+ },
+ {
+  "id": "antal",
+  "name": "Antal",
+  "genre": "House"
+ },
+ {
+  "id": "mafalda",
+  "name": "Mafalda",
+  "genre": "House"
+ },
+ {
+  "id": "jayda-g",
+  "name": "Jayda G",
+  "genre": "House"
+ },
+ {
+  "id": "dj-seinfeld",
+  "name": "DJ Seinfeld",
+  "genre": "House"
+ },
+ {
+  "id": "ross-from-friends",
+  "name": "Ross From Friends",
+  "genre": "House"
+ },
+ {
+  "id": "barry-can-t-swim",
+  "name": "Barry Can't Swim",
+  "genre": "House",
   "aliases": [
-   "Ben Bohmer"
+   "Barry Cant Swim"
   ]
+ },
+ {
+  "id": "bedouin",
+  "name": "Bedouin",
+  "genre": "House"
+ },
+ {
+  "id": "damian-lazarus",
+  "name": "Damian Lazarus",
+  "genre": "House"
+ },
+ {
+  "id": "sebastien-leger",
+  "name": "Sébastien Léger",
+  "genre": "House",
+  "aliases": [
+   "Sebastien Leger"
+  ]
+ },
+ {
+  "id": "whomadewho",
+  "name": "WhoMadeWho",
+  "genre": "House"
+ },
+ {
+  "id": "jimi-jules",
+  "name": "Jimi Jules",
+  "genre": "House"
+ },
+ {
+  "id": "black-coffee",
+  "name": "Black Coffee",
+  "genre": "Afro house"
  },
  {
   "id": "keinemusik",
@@ -71,139 +639,258 @@
   "genre": "Afro house"
  },
  {
-  "id": "dixon",
-  "name": "Dixon",
-  "genre": "House"
+  "id": "themba",
+  "name": "Themba",
+  "genre": "Afro house"
  },
  {
-  "id": "tale-of-us",
-  "name": "Tale Of Us",
-  "genre": "Melodic techno"
+  "id": "shimza",
+  "name": "Shimza",
+  "genre": "Afro house"
  },
  {
-  "id": "boris-brejcha",
-  "name": "Boris Brejcha",
-  "genre": "Techno"
+  "id": "da-capo",
+  "name": "Da Capo",
+  "genre": "Afro house"
  },
  {
-  "id": "nina-kraviz",
-  "name": "Nina Kraviz",
-  "genre": "Techno"
+  "id": "enoo-napa",
+  "name": "Enoo Napa",
+  "genre": "Afro house"
  },
  {
-  "id": "richie-hawtin",
-  "name": "Richie Hawtin",
-  "genre": "Techno"
+  "id": "culoe-de-song",
+  "name": "Culoe De Song",
+  "genre": "Afro house"
  },
  {
-  "id": "jamie-xx",
-  "name": "Jamie xx",
-  "genre": "Electronic"
+  "id": "hyenah",
+  "name": "Hyenah",
+  "genre": "Afro house"
  },
  {
-  "id": "kerri-chandler",
-  "name": "Kerri Chandler",
-  "genre": "House"
+  "id": "caiiro",
+  "name": "Caiiro",
+  "genre": "Afro house"
  },
  {
-  "id": "ben-ufo",
-  "name": "Ben UFO",
-  "genre": "Electronic"
+  "id": "francis-mercier",
+  "name": "Francis Mercier",
+  "genre": "Afro house"
  },
  {
-  "id": "sama-abdulhadi",
-  "name": "Sama' Abdulhadi",
-  "genre": "Techno",
+  "id": "pablo-fierro",
+  "name": "Pablo Fierro",
+  "genre": "Afro house"
+ },
+ {
+  "id": "vanco",
+  "name": "Vanco",
+  "genre": "Afro house"
+ },
+ {
+  "id": "kitty-amor",
+  "name": "Kitty Amor",
+  "genre": "Afro house"
+ },
+ {
+  "id": "atjazz",
+  "name": "Atjazz",
+  "genre": "Afro house"
+ },
+ {
+  "id": "mo-laudi",
+  "name": "Mo Laudi",
+  "genre": "Afro house"
+ },
+ {
+  "id": "sun-el-musician",
+  "name": "Sun-El Musician",
+  "genre": "Afro house",
   "aliases": [
-   "Sama Abdulhadi"
+   "Sun El Musician"
   ]
  },
  {
-  "id": "folamour",
-  "name": "Folamour",
-  "genre": "House"
+  "id": "fred-again",
+  "name": "Fred again..",
+  "genre": "Electronic & bass",
+  "aliases": [
+   "Fred again"
+  ]
  },
  {
-  "id": "mochakk",
-  "name": "Mochakk",
-  "genre": "House"
- },
- {
-  "id": "chris-stussy",
-  "name": "Chris Stussy",
-  "genre": "House"
- },
- {
-  "id": "prospa",
-  "name": "Prospa",
-  "genre": "House"
- },
- {
-  "id": "hot-since-82",
-  "name": "Hot Since 82",
-  "genre": "House"
- },
- {
-  "id": "anyma",
-  "name": "Anyma",
-  "genre": "Melodic techno"
+  "id": "four-tet",
+  "name": "Four Tet",
+  "genre": "Electronic & bass"
  },
  {
   "id": "floating-points",
   "name": "Floating Points",
-  "genre": "Electronic"
+  "genre": "Electronic & bass"
  },
  {
-  "id": "ellen-allien",
-  "name": "Ellen Allien",
-  "genre": "Techno"
+  "id": "jamie-xx",
+  "name": "Jamie xx",
+  "genre": "Electronic & bass"
  },
  {
-  "id": "kettama",
-  "name": "Kettama",
-  "genre": "House"
+  "id": "ben-ufo",
+  "name": "Ben UFO",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "bicep",
+  "name": "Bicep",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "skrillex",
+  "name": "Skrillex",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "overmono",
+  "name": "Overmono",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "kaytranada",
+  "name": "Kaytranada",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "disclosure",
+  "name": "Disclosure",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "bonobo",
+  "name": "Bonobo",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "caribou",
+  "name": "Caribou",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "interplanetary-criminal",
+  "name": "Interplanetary Criminal",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "nia-archives",
+  "name": "Nia Archives",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "eliza-rose",
+  "name": "Eliza Rose",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "sammy-virji",
+  "name": "Sammy Virji",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "conducta",
+  "name": "Conducta",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "joy-orbison",
+  "name": "Joy Orbison",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "daniel-avery",
+  "name": "Daniel Avery",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "avalon-emerson",
+  "name": "Avalon Emerson",
+  "genre": "Electronic & bass"
  },
  {
   "id": "i-jordan",
   "name": "I. Jordan",
-  "genre": "Electronic",
+  "genre": "Electronic & bass",
   "aliases": [
    "I Jordan"
   ]
  },
  {
-  "id": "nia-archives",
-  "name": "Nia Archives",
-  "genre": "Jungle"
+  "id": "nicolas-jaar",
+  "name": "Nicolas Jaar",
+  "genre": "Electronic & bass"
  },
  {
-  "id": "eliza-rose",
-  "name": "Eliza Rose",
-  "genre": "House"
+  "id": "chase-status",
+  "name": "Chase & Status",
+  "genre": "Electronic & bass",
+  "aliases": [
+   "Chase and Status"
+  ]
  },
  {
-  "id": "skrillex",
-  "name": "Skrillex",
-  "genre": "Electronic"
+  "id": "hedex",
+  "name": "Hedex",
+  "genre": "Electronic & bass"
  },
  {
-  "id": "bicep",
-  "name": "Bicep",
-  "genre": "Electronic"
+  "id": "andy-c",
+  "name": "Andy C",
+  "genre": "Electronic & bass"
  },
  {
-  "id": "vintage-culture",
-  "name": "Vintage Culture",
-  "genre": "House"
+  "id": "sub-focus",
+  "name": "Sub Focus",
+  "genre": "Electronic & bass"
  },
  {
-  "id": "john-summit",
-  "name": "John Summit",
-  "genre": "House"
+  "id": "dimension",
+  "name": "Dimension",
+  "genre": "Electronic & bass"
  },
  {
-  "id": "seth-troxler",
-  "name": "Seth Troxler",
-  "genre": "House"
+  "id": "wilkinson",
+  "name": "Wilkinson",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "ewan-mcvicar",
+  "name": "Ewan McVicar",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "bou",
+  "name": "Bou",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "kanine",
+  "name": "Kanine",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "mr-scruff",
+  "name": "Mr. Scruff",
+  "genre": "Electronic & bass",
+  "aliases": [
+   "Mr Scruff"
+  ]
+ },
+ {
+  "id": "gilles-peterson",
+  "name": "Gilles Peterson",
+  "genre": "Electronic & bass"
+ },
+ {
+  "id": "floorplan",
+  "name": "Floorplan",
+  "genre": "Electronic & bass"
  }
 ]

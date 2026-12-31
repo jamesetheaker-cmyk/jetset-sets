@@ -1,10 +1,10 @@
 // node scripts/test.mjs — checks the parsers and runs one fetch against saved sample feeds.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, cpSync, readFileSync } from 'node:fs';
+import { mkdtempSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseTracklist, splitTitle, matchDjs, toSeconds, isoDuration } from './lib.mjs';
+import { parseTracklist, splitTitle, matchDjs, toSeconds, isoDuration, leadName } from './lib.mjs';
 
 const djs = JSON.parse(readFileSync(new URL('../data/djs.json', import.meta.url)));
 
@@ -13,6 +13,12 @@ assert.equal(isoDuration('PT1H12M9S'), 4329);
 assert.deepEqual(splitTitle('Peggy Gou | Boiler Room Seoul'), { who: 'Peggy Gou', where: 'Boiler Room Seoul' });
 assert.equal(splitTitle('Solomun @ Pacha Ibiza').where, 'Pacha Ibiza');
 assert.equal(splitTitle('Ben Böhmer live above Cappadocia in Turkey for Cercle').who, 'Ben Böhmer');
+assert.deepEqual(splitTitle('Gilles Peterson // 24-12-26'), { who: 'Gilles Peterson', where: '' });
+assert.deepEqual(splitTitle('Tangents in Jazz: John Coltrane Edition // 30-12-26'), { who: 'Tangents in Jazz', where: 'John Coltrane Edition' });
+assert.deepEqual(splitTitle('Séance Centre - Swoon Songs w/ Moon Hymns - 4th November 2026'), { who: 'Séance Centre', where: 'Swoon Songs w/ Moon Hymns' });
+assert.equal(splitTitle('Mil Townley - 4th November 2026').who, 'Mil Townley');
+assert.equal(leadName('Chico Blanco INVITES LAFRANCESSSA'), 'Chico Blanco');
+assert.equal(leadName('HIGH JAZZ* w/ ill Dubio'), 'HIGH JAZZ');
 assert.deepEqual(matchDjs('Black Coffee & Solomun b2b | Boiler Room x Hï Ibiza', djs), ['black-coffee', 'solomun']);
 assert.deepEqual(matchDjs('Ben Bohmer live', djs), ['ben-bohmer']);
 assert.deepEqual(matchDjs('Fred again.. | Boiler Room London', djs), ['fred-again']);
@@ -22,6 +28,14 @@ assert.equal(parseTracklist('Follow us at 12:00 tomorrow').length, 0);
 
 const dir = mkdtempSync(join(tmpdir(), 'sets-'));
 cpSync(new URL('../data/', import.meta.url), dir, { recursive: true });
+writeFileSync(join(dir, 'sets.json'), '[]');
+writeFileSync(join(dir, 'sources.json'), JSON.stringify([
+  { name: 'Boiler Room', platform: 'youtube', kind: 'channel', channelId: 'UCGBpxWJr9FNOcFYA5GkKrMg' },
+  { name: 'Cercle', platform: 'youtube', kind: 'channel', channelId: 'UCPKT_csvP72boVX0XrMtagQ' },
+  { name: 'Mixmag', platform: 'youtube', kind: 'channel', handle: '@Mixmag' },
+  { name: 'NTS Radio', platform: 'mixcloud', kind: 'radio', user: 'NTSRadio', limit: 40 },
+  { name: 'Worldwide FM', platform: 'mixcloud', kind: 'radio', user: 'worldwidefm', limit: 30 }
+]));
 const log = execFileSync('node', [new URL('./fetch.mjs', import.meta.url).pathname], {
   env: { ...process.env, DATA_DIR: dir, FIXTURES: new URL('./fixtures/', import.meta.url).href }
 }).toString();
@@ -29,9 +43,11 @@ console.log(log.trim());
 const sets = JSON.parse(readFileSync(join(dir, 'sets.json')));
 const ids = sets.map((s) => s.id);
 assert.ok(ids.includes('yt:AAAAAAAAAA1'), 'known DJ on a collector channel is kept');
-assert.ok(!ids.includes('yt:AAAAAAAAAA2'), 'unknown DJ on a collector channel is dropped');
+const unk = sets.find((s) => s.id === 'yt:AAAAAAAAAA2');
+assert.ok(unk && unk.auto && unk.djIds[0] === 'a-unknown-local-dj' && unk.who === 'Unknown Local DJ', 'unknown DJ gets a profile from the title');
 assert.ok(!ids.includes('yt:AAAAAAAAAA3'), '#shorts dropped');
 assert.ok(ids.includes('mc:/NTSRadio/floating-points-29th-december-2026/'), 'radio show kept');
+assert.deepEqual(sets.find((s) => s.id.includes('floating-points')).djIds, ['floating-points'], 'radio host on the list is matched');
 assert.ok(!ids.some((i) => i.includes('short-jingle')), 'sub-20-minute upload dropped');
 const peggy = sets.find((s) => s.id === 'yt:AAAAAAAAAA1');
 assert.equal(peggy.who, 'Peggy Gou');

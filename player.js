@@ -1,8 +1,11 @@
 // Plays one set at a time through the platform's own embedded player.
 // Nothing is downloaded or re-hosted: each platform streams its own audio and video.
+//
+// load(set) puts the official player on screen, paused, so the listener's first tap
+// lands on it. play() starts it through the platform's player API where the browser allows.
 
 const scripts = {};
-function load(src) {
+function loadScript(src) {
   return scripts[src] ||= new Promise((ok, fail) => {
     const s = document.createElement('script');
     s.src = src; s.async = true; s.onload = ok; s.onerror = fail;
@@ -14,22 +17,29 @@ function ytReady() {
   return new Promise((ok, fail) => {
     const prev = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => { prev?.(); ok(); };
-    load('https://www.youtube.com/iframe_api').catch(fail);
+    loadScript('https://www.youtube.com/iframe_api').catch(fail);
     setTimeout(() => fail(new Error('timeout')), 10000);
   });
 }
 
-export function createPlayer(stage, { onEnded, onChange }) {
-  let cur = null;   // the set playing
-  let api = null;   // { seek(sec), time() -> Promise<sec>, stop() }
-  let gen = 0;
+export function createPlayer(stage, { onEnded, onChange, onState }) {
+  let cur = null, api = null, gen = 0, playing = false, pending = null;
+  const setPlaying = (p) => { playing = p; onState?.(p); };
 
-  async function play(set, start = 0) {
+  async function load(set, { start = 0, autoplay = false } = {}) {
     const my = ++gen;
-    stop(true);
-    cur = set;
-    onChange?.(set);
+    try { api?.destroy?.(); } catch {}
+    api = null; cur = set; setPlaying(false);
+    pending = autoplay ? start || 0 : null;
     stage.innerHTML = '';
+    onChange?.(set);
+    const ready = (a) => {
+      if (my !== gen) return;
+      api = a;
+      if (start && !autoplay) a.seek(start);
+      if (pending != null) { if (pending) a.seek(pending); a.play(); pending = null; }
+    };
+
     if (set.platform === 'youtube') {
       const div = document.createElement('div');
       div.className = 'yt';
@@ -42,62 +52,70 @@ export function createPlayer(stage, { onEnded, onChange }) {
       }
       if (my !== gen) return;
       const p = new YT.Player(div, {
-        videoId: set.embed,
-        width: '100%',
-        playerVars: { playsinline: 1, autoplay: 1, start: Math.floor(start), rel: 0 },
-        events: { onStateChange: (e) => { if (e.data === 0) onEnded?.(); } }
+        videoId: set.embed, width: '100%',
+        playerVars: { playsinline: 1, autoplay: autoplay ? 1 : 0, start: Math.floor(start), rel: 0 },
+        events: {
+          onReady: () => ready({ play: () => p.playVideo(), pause: () => p.pauseVideo(), seek: (s) => p.seekTo(s, true),
+            time: async () => p.getCurrentTime?.() ?? 0, destroy: () => p.destroy() }),
+          onStateChange: (e) => { if (e.data === 1) setPlaying(true); else if (e.data === 2) setPlaying(false); else if (e.data === 0) { setPlaying(false); onEnded?.(); } }
+        }
       });
-      api = {
-        seek: (s) => p.seekTo?.(s, true),
-        time: async () => p.getCurrentTime?.() ?? 0,
-        stop: () => p.destroy?.()
-      };
     } else if (set.platform === 'mixcloud') {
       const f = document.createElement('iframe');
-      f.height = 60;
-      f.allow = 'autoplay';
+      f.height = 60; f.allow = 'autoplay; encrypted-media';
       f.title = 'Mixcloud player: ' + set.title;
-      f.src = 'https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&autoplay=1&feed=' + encodeURIComponent(set.embed);
+      f.src = `https://player-widget.mixcloud.com/widget/iframe/?hide_cover=1&mini=1&autoplay=${autoplay ? 1 : 0}&feed=` + encodeURIComponent(set.embed);
       stage.appendChild(f);
-      api = { seek() {}, time: async () => 0, stop() {} };
-      load('https://widget.mixcloud.com/media/js/widgetApi.js').then(async () => {
+      loadScript('https://widget.mixcloud.com/media/js/widgetApi.js').then(async () => {
         if (my !== gen || !window.Mixcloud) return;
         const w = Mixcloud.PlayerWidget(f);
         await w.ready;
-        if (start) w.seek(start);
-        w.events.ended.on(() => onEnded?.());
-        api = { seek: (s) => w.seek(s), time: () => w.getPosition(), stop() {} };
+        w.events.play.on(() => setPlaying(true));
+        w.events.pause.on(() => setPlaying(false));
+        w.events.ended.on(() => { setPlaying(false); onEnded?.(); });
+        ready({ play: () => w.play(), pause: () => w.pause(), seek: (s) => w.seek(s), time: () => w.getPosition() });
       }).catch(() => {});
     } else if (set.platform === 'soundcloud') {
       const f = document.createElement('iframe');
-      f.height = 166;
-      f.allow = 'autoplay';
+      f.height = 166; f.allow = 'autoplay';
       f.title = 'SoundCloud player: ' + set.title;
-      f.src = 'https://w.soundcloud.com/player/?visual=false&auto_play=true&color=%23c6ff3a&url=' + encodeURIComponent(set.embed);
+      f.src = `https://w.soundcloud.com/player/?visual=false&auto_play=${autoplay}&color=%23c6ff3a&url=` + encodeURIComponent(set.embed);
       stage.appendChild(f);
-      api = { seek() {}, time: async () => 0, stop() {} };
-      load('https://w.soundcloud.com/player/api.js').then(() => {
+      loadScript('https://w.soundcloud.com/player/api.js').then(() => {
         if (my !== gen || !window.SC) return;
         const w = SC.Widget(f);
         w.bind(SC.Widget.Events.READY, () => {
-          if (start) w.seekTo(start * 1000);
-          w.bind(SC.Widget.Events.FINISH, () => onEnded?.());
-          api = { seek: (s) => w.seekTo(s * 1000), time: () => new Promise((ok) => w.getPosition((ms) => ok(ms / 1000))), stop() {} };
+          w.bind(SC.Widget.Events.PLAY, () => setPlaying(true));
+          w.bind(SC.Widget.Events.PAUSE, () => setPlaying(false));
+          w.bind(SC.Widget.Events.FINISH, () => { setPlaying(false); onEnded?.(); });
+          ready({ play: () => w.play(), pause: () => w.pause(), seek: (s) => w.seekTo(s * 1000),
+            time: () => new Promise((ok) => w.getPosition((ms) => ok(ms / 1000))) });
         });
       }).catch(() => {});
     }
   }
 
-  function stop(quiet) {
-    try { api?.stop(); } catch {}
-    api = null;
-    if (!quiet) { cur = null; stage.innerHTML = ''; onChange?.(null); }
+  // Play this set now. Returns true if it started; false if the phone wants a tap on the player itself.
+  async function play(set, start) {
+    if (cur?.id !== set.id) await load(set, { start, autoplay: true });
+    else if (api) { if (start != null) api.seek(start); api.play(); }
+    else pending = start || 0;
+    await new Promise((r) => setTimeout(r, 1500));
+    return playing;
+  }
+
+  function stop() {
+    gen++;
+    try { api?.destroy?.(); } catch {}
+    api = null; cur = null; stage.innerHTML = ''; setPlaying(false); onChange?.(null);
   }
 
   return {
-    play, stop,
+    load, play, stop,
+    toggle: () => api && (playing ? api.pause() : api.play()),
     seek: (s) => api?.seek(s),
     time: () => (api ? api.time() : Promise.resolve(0)),
-    get current() { return cur; }
+    get current() { return cur; },
+    get playing() { return playing; }
   };
 }

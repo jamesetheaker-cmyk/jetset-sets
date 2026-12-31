@@ -122,37 +122,50 @@ export function matchDjs(title, djs) {
   const hits = [];
   for (const d of djs) {
     const names = [d.name, ...(d.aliases || [])].map(norm).filter((n) => n.length >= 3);
-    if (names.some((n) => t.includes(' ' + n + ' '))) hits.push(d.id);
+    const pos = Math.min(...names.map((n) => { const i = t.indexOf(' ' + n + ' '); return i < 0 ? Infinity : i; }));
+    if (pos < Infinity) hits.push([pos, d.id]);
   }
-  return hits;
+  return hits.sort((a, b) => a[0] - b[0]).map((h) => h[1]); // in the order the title names them
 }
 
-// Split a set title into who and where. Covers the common uploader patterns:
-// "Peggy Gou | Boiler Room Seoul", "Ben Böhmer live above Cappadocia for Cercle",
-// "Solomun @ Pacha Ibiza", "Floating Points - 21st December 2026".
+// Split a set title into who and where. Covers the uploader patterns seen in the feeds:
+// "Peggy Gou | Boiler Room Seoul", "Ben Böhmer live above Cappadocia in Turkey for Cercle",
+// "Solomun @ Pacha Ibiza", "Séance Centre - Swoon Songs w/ Moon Hymns - 4th November 2026",
+// "Gilles Peterson // 24-12-26", "Tangents in Jazz: John Coltrane Edition // 30-12-26".
+const DATE_TAIL = /\s*(?:\/\/|[-–—|])\s*(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\d{1,2}[-./]\d{1,2}[-./]\d{2,4}|\d{4}[-./]\d{2}[-./]\d{2})\s*$/;
 export function splitTitle(title) {
-  const t = title.replace(/\s+/g, ' ').trim();
+  let t = title.replace(/\s+/g, ' ').trim().replace(DATE_TAIL, '').replace(/\s*\/\/\s*$/, '').trim();
   let m;
   if ((m = t.match(/^(.+?)\s*\|\s*(.+)$/))) return { who: m[1], where: m[2] };
   if ((m = t.match(/^(.+?)\s+@\s+(.+)$/))) return { who: m[1], where: m[2] };
-  if ((m = t.match(/^(.+?)\s+(?:live|dj set|b2b set)?\s*(?:at|from|above|in)\s+(.+?)(?:\s+for\s+.+)?$/i)) && m[1].length < 60) return { who: m[1].replace(/\s+(live|dj set)$/i, ''), where: m[2] };
+  if ((m = t.match(/^(.+?)\s+(?:live|dj set)\s+(?:at|from|in|above|on|for)\s+(.+?)(?:\s+for\s+.+)?$/i))) return { who: m[1], where: m[2] };
   if ((m = t.match(/^(.+?)\s+[-–—]\s+(.+)$/))) return { who: m[1], where: m[2] };
+  if ((m = t.match(/^(.+?):\s+(.+)$/)) && m[1].length <= 40) return { who: m[1], where: m[2] };
   return { who: t, where: '' };
 }
 
+// The lead artist or show name, for a DJ profile made from a title.
+export function leadName(who) {
+  return who.split(/\s+(?:w\/|with|invites|presents|b2b|b3b|vs\.?|x|&|and|feat\.?|ft\.?)\s+/i)[0]
+    .replace(/\s*[([].*?[)\]]\s*/g, ' ').replace(/[*]+/g, '').trim();
+}
+export const slug = (s) => norm(s).replace(/ /g, '-').slice(0, 60);
+
 export function enrich(set, djs) {
   const found = matchDjs(set.title, djs);
-  const djIds = [...new Set([...(set.djIds || []), ...found])];
+  const djIds = [...new Set([...(set.djIds || []).filter((d) => !d.startsWith('a-')), ...found])];
   const { who, where } = splitTitle(set.title);
-  const tracklist = parseTracklist(set.description);
+  const tracklist = set.description != null ? parseTracklist(set.description) : (set.tracklist || []);
   const { description, ...rest } = set;
-  return {
-    ...rest,
-    djIds,
-    who: djIds.length ? djs.find((d) => d.id === djIds[0])?.name || who : who,
-    where: where.replace(/\s*\(.*?(full|official).*?\)\s*/gi, '').trim(),
-    tracklist
-  };
+  let name = djIds.length ? djs.find((d) => d.id === djIds[0])?.name || who : who;
+  let auto = null;
+  if (!djIds.length) {
+    // No DJ from the list: make a followable profile from the title's lead name.
+    const lead = leadName(who);
+    if (lead && lead.length >= 2 && lead.length <= 48) { auto = 'a-' + slug(lead); djIds.push(auto); name = lead; }
+  }
+  const label = set.title.replace(/\s+/g, ' ').trim().replace(DATE_TAIL, '').replace(/\s*\/\/\s*$/, '').trim();
+  return { ...rest, djIds, auto: !!auto, who: name, label, where: where.replace(/\s*\(.*?(full|official).*?\)\s*/gi, '').trim(), tracklist };
 }
 
 // Keep long-form only. Unknown durations stay in (YouTube without an API key).

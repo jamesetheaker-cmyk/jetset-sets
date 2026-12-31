@@ -65,3 +65,8 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;height:calc(64px + env(safe-area
 nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:72px;font-size:10px;font-weight:700;color:var(--mute)}
 nav.tabs a[aria-current=page]{color:var(--lime)}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pick.quiet b{color:#cfcfcf}.pick.quiet{border-color:#222}
+a.pick{display:flex}
+.sticky{position:sticky;bottom:calc(var(--dock,0px) + 72px + env(safe-area-inset-bottom));margin-top:16px;display:flex}.sticky .btn{flex:1}
+.hint{max-width:640px;margin:0 auto;padding:6px 14px;font-size:11px;font-weight:700;color:#000;background:var(--lime)}
+.hint[hidden]{display:none}
