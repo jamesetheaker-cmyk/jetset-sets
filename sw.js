@@ -1,5 +1,5 @@
 // Keeps the app shell available offline. The catalogue is always fetched fresh when online.
-const SHELL = 'q-shell-v9';
+const SHELL = 'q-shell-v10';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'player.js', 'rank.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== SHELL).map((k) => caches.delete(k))))); self.clients.claim(); });

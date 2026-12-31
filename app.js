@@ -79,16 +79,15 @@ const player = createPlayer($('#stage'), {
 // A YouTube video sits at the top of its own set page, full width, like cover art. Anywhere else it
 // rides in the player bar. The player is never moved in the page (that would restart it): the bar
 // itself is placed over a slot in the set page.
-// Away from its page a YouTube video is paused and folded into the bar: YouTube's rules don't allow
-// a video to keep playing hidden or smaller than 200 x 200 px. Tap the bar to go back and carry on.
+// Away from its page a YouTube video keeps playing in a 200 x 200 px tile beside the controls:
+// YouTube's rules allow a smaller player but never one under 200 x 200 px, covered or hidden.
 function layout() {
   requestAnimationFrame(() => {
     const cur = player.current, slot = $('#heroSlot'), dock = $('#dock');
     const hero = !!(cur && slot && cur.platform === 'youtube' && slot.dataset.hid === cur.hid);
-    const folded = !!(cur && cur.platform === 'youtube' && !hero);
-    if (folded) player.pause();
+    const mini = !!(cur && cur.platform === 'youtube' && !hero);
     document.body.classList.toggle('hero', hero);
-    document.body.classList.toggle('ytmin', folded);
+    document.body.classList.toggle('ytmini', mini);
     dockState();
     if (hero) {
       slot.style.height = $('#stage').offsetHeight + 'px';
@@ -105,8 +104,7 @@ $('#dockClose').onclick = () => player.stop();
 function dockState() {
   const cur = player.current;
   if (!cur) return;
-  const folded = document.body.classList.contains('ytmin');
-  $('#dockSub').textContent = folded ? 'Paused · tap to return' : `${cur.who} · ${PLAT[cur.platform]}`;
+  $('#dockSub').textContent = `${cur.who} · ${PLAT[cur.platform]}`;
   $('#dockPlay').textContent = player.playing ? '❚❚' : '▶';
   $('#dockPlay').setAttribute('aria-label', player.playing ? 'Pause' : 'Play');
   $('#dock').classList.toggle('on', player.playing);
@@ -114,7 +112,6 @@ function dockState() {
 $('#dockPlay').onclick = () => {
   const cur = player.current;
   if (!cur) return;
-  if (document.body.classList.contains('ytmin')) { location.hash = cur.hid; setTimeout(() => start(S.setByHid.get(cur.hid) || cur), 300); return; }
   if (player.playing) player.pause(); else start(S.setByHid.get(cur.hid) || cur);
 };
 function dockFollow() {
