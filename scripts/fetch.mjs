@@ -136,6 +136,9 @@ for (const src of sources) {
   try {
     let got = await fromSource(src);
     if (src.dj) got = got.map((s) => ({ ...s, djIds: [src.dj] }));
+    // Audio-only back catalogues run to hundreds of old shows: keep the recent ones.
+    const maxAge = src.maxAgeDays ?? (src.platform === 'soundcloud' ? 120 : null);
+    if (maxAge) got = got.filter((s) => Date.now() - new Date(s.published) < maxAge * 864e5);
     incoming.push(...got);
     status.sources.push({ name: src.name, platform: src.platform, ok: true, items: got.length });
   } catch (e) {
@@ -151,7 +154,9 @@ incoming = incoming
   .map((s) => enrich(s, djs));
 
 // Re-label older sets too, so new DJs on the list pick up their back catalogue.
-let sets = merge(existing.map((s) => enrich(s, djs)), incoming).filter((s) => !notLive.has(s.id));
+const scCutoff = Date.now() - 120 * 864e5;
+let sets = merge(existing.map((s) => enrich(s, djs)), incoming).filter((s) => !notLive.has(s.id))
+  .filter((s) => s.platform !== 'soundcloud' || new Date(s.published) >= scCutoff);
 sets = pairTwins(sets);
 status.twins = sets.filter((s) => s.audio).length;
 try { await refreshYouTubeStats(sets); } catch (e) { status.statsError = String(e.message || e); }

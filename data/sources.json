@@ -127,25 +127,11 @@
   "twinsFor": "The Lot Radio"
  },
  {
-  "name": "Keep Hush (SoundCloud)",
-  "platform": "soundcloud",
-  "kind": "channel",
-  "user": "keephush",
-  "twinsFor": "Keep Hush"
- },
- {
   "name": "Defected (SoundCloud)",
   "platform": "soundcloud",
   "kind": "channel",
   "user": "defected",
   "twinsFor": "Defected"
- },
- {
-  "name": "Mixmag (SoundCloud)",
-  "platform": "soundcloud",
-  "kind": "channel",
-  "user": "mixmag-1",
-  "twinsFor": "Mixmag"
  },
  {
   "name": "Tomorrowland (SoundCloud)",
