@@ -42,7 +42,8 @@ function ago(iso) {
   if (d < 86400) return Math.round(d / 3600) + 'h ago';
   if (d < 172800) return 'Yesterday';
   if (d < 604800) return Math.round(d / 86400) + ' days ago';
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const dt = new Date(iso);
+  return dt.toLocaleDateString(undefined, dt.getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 // ---------- player ----------
@@ -156,7 +157,8 @@ function row(s, list, why = '') {
     <div class="meta">
       <span class="who">${esc(s.who)}</span>
       <a class="ttl" href="#${s.hid}" data-q="${list}">${esc(label(s))}</a>
-      <span class="line">${why ? `<span class="why">${why}</span>` : ''}${s.views ? `<span>${views(s.views)} ${s.platform === 'youtube' ? 'views' : 'plays'}</span>` : ''}<span class="tag">${platLabel(s)}</span>${s.duration ? `<span>${dur(s.duration)}</span>` : ''}<span>${ago(s.published)}</span><span>· ${esc(s.source)}</span></span>
+      <span class="line">${why ? `<span class="why">${why}</span>` : ''}${s.views ? `<span>${views(s.views)} ${s.platform === 'youtube' ? 'views' : 'plays'}</span>` : ''}${s.duration ? `<span>${dur(s.duration)}</span>` : ''}</span>
+      <span class="line2">${ago(s.published)} · ${esc(s.source)} · <b>${PLAT[s.audio?.platform || s.platform]}</b></span>
     </div>${dj ? `<button class="fol" data-toggle="${dj}" aria-pressed="${S.follows.has(dj)}" aria-label="${S.follows.has(dj) ? 'Unfollow' : 'Follow'} ${esc(s.who)}">${S.follows.has(dj) ? '✓' : '+'}</button>` : ''}</div>`;
 }
 const lists = {};
