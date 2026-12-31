@@ -1,0 +1,6 @@
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <entry><yt:videoId>BBBBBBBBBB1</yt:videoId>
+  <title>Ben Böhmer live above Cappadocia in Turkey for Cercle</title>
+  <published>2026-12-20T17:00:00+00:00</published>
+  <media:group><media:description>Ben Böhmer for Cercle.</media:description></media:group></entry>
+</feed>

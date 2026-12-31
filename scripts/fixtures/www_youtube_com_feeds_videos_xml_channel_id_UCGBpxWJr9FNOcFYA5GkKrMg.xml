@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <title>Boiler Room</title>
+ <entry>
+  <id>yt:video:AAAAAAAAAA1</id><yt:videoId>AAAAAAAAAA1</yt:videoId>
+  <title>Peggy Gou | Boiler Room Seoul</title>
+  <published>2026-12-29T18:00:00+00:00</published>
+  <media:group><media:title>Peggy Gou | Boiler Room Seoul</media:title>
+  <media:thumbnail url="https://i2.ytimg.com/vi/AAAAAAAAAA1/hqdefault.jpg" width="480" height="360"/>
+  <media:description>Peggy Gou in Seoul.
+Tracklist:
+00:00 Intro
+06:20 ID - ID
+13:05 Peggy Gou - Starry Night
+29:15 Peggy Gou - (It Goes Like) Nanana</media:description></media:group>
+ </entry>
+ <entry>
+  <id>yt:video:AAAAAAAAAA2</id><yt:videoId>AAAAAAAAAA2</yt:videoId>
+  <title>Unknown Local DJ | Boiler Room Lagos</title>
+  <published>2026-12-28T18:00:00+00:00</published>
+  <media:group><media:description>Set.</media:description></media:group>
+ </entry>
+ <entry>
+  <id>yt:video:AAAAAAAAAA3</id><yt:videoId>AAAAAAAAAA3</yt:videoId>
+  <title>Fred again.. drops it #shorts</title>
+  <published>2026-12-27T18:00:00+00:00</published>
+  <media:group><media:description>clip</media:description></media:group>
+ </entry>
+ <entry>
+  <id>yt:video:AAAAAAAAAA4</id><yt:videoId>AAAAAAAAAA4</yt:videoId>
+  <title>Black Coffee &amp; Solomun b2b | Boiler Room x Hï Ibiza</title>
+  <published>2026-12-26T18:00:00+00:00</published>
+  <media:group><media:description>b2b</media:description></media:group>
+ </entry>
+</feed>

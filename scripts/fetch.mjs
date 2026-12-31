@@ -1,0 +1,90 @@
+// Polls every source in data/sources.json and updates data/sets.json.
+// Run: node scripts/fetch.mjs   (Node 20+). Optional env: YOUTUBE_API_KEY.
+import { readFile, writeFile } from 'node:fs/promises';
+import { parseYouTubeFeed, parseMixcloud, parseSoundCloudRss, enrich, isLongForm, merge, isoDuration } from './lib.mjs';
+
+const root = process.env.DATA_DIR ? new URL('file://' + process.env.DATA_DIR.replace(/\/?$/, '/')) : new URL('../data/', import.meta.url);
+const read = async (f, d) => { try { return JSON.parse(await readFile(new URL(f, root), 'utf8')); } catch { return d; } };
+const KEY = process.env.YOUTUBE_API_KEY || '';
+const FIX = process.env.FIXTURES; // test mode: a folder of saved responses
+
+async function get(url, type = 'text') {
+  if (FIX) {
+    const name = url.replace(/^https?:\/\//, '').replace(/[^a-z0-9]+/gi, '_').slice(0, 120);
+    const body = await readFile(new URL(name + (type === 'json' ? '.json' : '.xml'), FIX), 'utf8');
+    return type === 'json' ? JSON.parse(body) : body;
+  }
+  const r = await fetch(url, { headers: { 'user-agent': 'jetset.dj-sets/0.1 (+https://jetset.dj)' } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return type === 'json' ? r.json() : r.text();
+}
+
+async function resolveHandle(handle) {
+  if (!KEY) throw new Error('needs YOUTUBE_API_KEY to look up a @handle; or give channelId');
+  const j = await get(`https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${encodeURIComponent(handle)}&key=${KEY}`, 'json');
+  const id = j.items?.[0]?.id;
+  if (!id) throw new Error('handle not found');
+  return id;
+}
+
+async function youtubeDurations(sets) {
+  if (!KEY) return;
+  const ids = sets.filter((s) => s.platform === 'youtube' && s.duration == null).map((s) => s.embed);
+  for (let i = 0; i < ids.length; i += 50) {
+    const j = await get(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids.slice(i, i + 50).join(',')}&key=${KEY}`, 'json');
+    for (const v of j.items || []) {
+      const s = sets.find((x) => x.embed === v.id);
+      if (s) s.duration = isoDuration(v.contentDetails.duration);
+    }
+  }
+}
+
+async function fromSource(src) {
+  if (src.platform === 'youtube') {
+    const feed = (id) => get(`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`);
+    let xml;
+    try { xml = await feed(src.channelId || await resolveHandle(src.handle)); }
+    catch (e) { if (!(src.channelId && src.handle && KEY)) throw e; xml = await feed(await resolveHandle(src.handle)); }
+    return parseYouTubeFeed(xml, src);
+  }
+  if (src.platform === 'mixcloud') {
+    return parseMixcloud(await get(`https://api.mixcloud.com/${encodeURIComponent(src.user)}/cloudcasts/?limit=${src.limit || 30}`, 'json'), src);
+  }
+  if (src.platform === 'soundcloud') {
+    if (!src.userId) throw new Error('needs the numeric SoundCloud userId');
+    return parseSoundCloudRss(await get(`https://feeds.soundcloud.com/users/soundcloud:users:${src.userId}/sounds.rss`), src);
+  }
+  throw new Error('unknown platform ' + src.platform);
+}
+
+const sources = await read('sources.json', []);
+const djs = await read('djs.json', []);
+const existing = await read('sets.json', []);
+const status = { lastRun: new Date().toISOString(), youtubeKey: !!KEY, sources: [] };
+let incoming = [];
+
+for (const src of sources) {
+  try {
+    let got = await fromSource(src);
+    if (src.dj) got = got.map((s) => ({ ...s, djIds: [src.dj] }));
+    incoming.push(...got);
+    status.sources.push({ name: src.name, platform: src.platform, ok: true, items: got.length });
+  } catch (e) {
+    status.sources.push({ name: src.name, platform: src.platform, ok: false, error: String(e.message || e) });
+  }
+}
+
+try { await youtubeDurations(incoming); } catch (e) { status.durationError = String(e.message || e); }
+
+incoming = incoming
+  .filter((s) => isLongForm(s, 20))
+  .map((s) => enrich(s, djs))
+  // A collector channel's set counts only if it names a DJ we know, or it is a radio show.
+  .filter((s) => s.djIds.length || s.sourceKind === 'radio' || s.sourceKind === 'dj');
+
+const sets = merge(existing, incoming);
+await writeFile(new URL('sets.json', root), JSON.stringify(sets));
+await writeFile(new URL('status.json', root), JSON.stringify(status, null, 2));
+
+for (const s of status.sources) console.log(s.ok ? `ok   ${s.platform.padEnd(10)} ${s.name}: ${s.items}` : `FAIL ${s.platform.padEnd(10)} ${s.name}: ${s.error}`);
+console.log(`catalogue: ${sets.length} sets (${incoming.length} seen this run)`);

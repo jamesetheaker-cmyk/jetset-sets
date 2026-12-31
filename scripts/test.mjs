@@ -1,0 +1,44 @@
+// node scripts/test.mjs — checks the parsers and runs one fetch against saved sample feeds.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, cpSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseTracklist, splitTitle, matchDjs, toSeconds, isoDuration } from './lib.mjs';
+
+const djs = JSON.parse(readFileSync(new URL('../data/djs.json', import.meta.url)));
+
+assert.equal(toSeconds('1:02:03'), 3723);
+assert.equal(isoDuration('PT1H12M9S'), 4329);
+assert.deepEqual(splitTitle('Peggy Gou | Boiler Room Seoul'), { who: 'Peggy Gou', where: 'Boiler Room Seoul' });
+assert.equal(splitTitle('Solomun @ Pacha Ibiza').where, 'Pacha Ibiza');
+assert.equal(splitTitle('Ben Böhmer live above Cappadocia in Turkey for Cercle').who, 'Ben Böhmer');
+assert.deepEqual(matchDjs('Black Coffee & Solomun b2b | Boiler Room x Hï Ibiza', djs), ['black-coffee', 'solomun']);
+assert.deepEqual(matchDjs('Ben Bohmer live', djs), ['ben-bohmer']);
+assert.deepEqual(matchDjs('Fred again.. | Boiler Room London', djs), ['fred-again']);
+assert.deepEqual(matchDjs('Dixonville radio', djs), []);
+assert.equal(parseTracklist('00:00 Intro\n06:20 ID - ID\n13:05 A - B').length, 3);
+assert.equal(parseTracklist('Follow us at 12:00 tomorrow').length, 0);
+
+const dir = mkdtempSync(join(tmpdir(), 'sets-'));
+cpSync(new URL('../data/', import.meta.url), dir, { recursive: true });
+const log = execFileSync('node', [new URL('./fetch.mjs', import.meta.url).pathname], {
+  env: { ...process.env, DATA_DIR: dir, FIXTURES: new URL('./fixtures/', import.meta.url).href }
+}).toString();
+console.log(log.trim());
+const sets = JSON.parse(readFileSync(join(dir, 'sets.json')));
+const ids = sets.map((s) => s.id);
+assert.ok(ids.includes('yt:AAAAAAAAAA1'), 'known DJ on a collector channel is kept');
+assert.ok(!ids.includes('yt:AAAAAAAAAA2'), 'unknown DJ on a collector channel is dropped');
+assert.ok(!ids.includes('yt:AAAAAAAAAA3'), '#shorts dropped');
+assert.ok(ids.includes('mc:/NTSRadio/floating-points-29th-december-2026/'), 'radio show kept');
+assert.ok(!ids.some((i) => i.includes('short-jingle')), 'sub-20-minute upload dropped');
+const peggy = sets.find((s) => s.id === 'yt:AAAAAAAAAA1');
+assert.equal(peggy.who, 'Peggy Gou');
+assert.equal(peggy.where, 'Boiler Room Seoul');
+assert.equal(peggy.tracklist.length, 4);
+const b2b = sets.find((s) => s.id === 'yt:AAAAAAAAAA4');
+assert.deepEqual(b2b.djIds, ['black-coffee', 'solomun']);
+const status = JSON.parse(readFileSync(join(dir, 'status.json')));
+assert.ok(status.sources.some((s) => !s.ok), 'a missing source is reported, not fatal');
+console.log(`\nall checks passed · ${sets.length} sets from samples`);
