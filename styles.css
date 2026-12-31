@@ -103,12 +103,15 @@ body.hero #stage{border:0}
 #stage iframe[src*="youtube"]{aspect-ratio:16/9;height:auto}
 body.hero #stage iframe[src*="youtube"]{height:100%}
 /* YouTube away from its page: a 200 x 200 tile on the right, controls on the left */
-body.ytmini #dock{display:flex;flex-direction:row;align-items:stretch}
+body.ytmini #dock{display:flex;flex-direction:row-reverse;align-items:stretch}
 body.ytmini .dockbar{flex:1;flex-wrap:wrap;align-content:space-between;padding:10px 8px}
 body.ytmini .docklink{flex:1 1 100%}
 body.ytmini .dockart,body.ytmini .dockfol,body.ytmini #dockHint{display:none}
 body.ytmini .dockmeta b{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-body.ytmini #stage{flex:none;width:200px;height:200px;margin:0;border:0;border-left:1px solid var(--line);background:#000}
+body.ytmini #stage{flex:none;width:200px;height:200px;margin:0;border:0;border-right:1px solid var(--line);background:#000}
 body.ytmini #stage iframe,body.ytmini #stage .yt{width:200px!important;height:200px!important;min-height:0;aspect-ratio:auto}
 .line2{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--dim)}.line2 .src{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}.line2 b{color:#cfcfcf;font-weight:700}
 .line2 .tag{flex:none}
+body.ytmini .dockbar{position:relative}
+body.ytmini #dockClose{position:absolute;top:4px;right:4px}
+body.ytmini .docklink{padding-right:36px}
