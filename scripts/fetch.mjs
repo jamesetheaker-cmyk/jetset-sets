@@ -19,12 +19,30 @@ async function get(url, type = 'text') {
   return type === 'json' ? r.json() : r.text();
 }
 
-async function resolveHandle(handle) {
+async function resolveHandle_unused(handle) {
   if (!KEY) throw new Error('needs YOUTUBE_API_KEY to look up a @handle; or give channelId');
   const j = await get(`https://www.googleapis.com/youtube/v3/channels?part=id&forHandle=${encodeURIComponent(handle)}&key=${KEY}`, 'json');
   const id = j.items?.[0]?.id;
   if (!id) throw new Error('handle not found');
   return id;
+}
+
+// Latest uploads through the YouTube Data API: about 2 quota units per channel per run.
+async function youtubeViaApi(src) {
+  const q = src.channelId ? `id=${src.channelId}` : `forHandle=${encodeURIComponent(src.handle)}`;
+  const ch = await get(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&${q}&key=${KEY}`, 'json');
+  const uploads = ch.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!uploads) throw new Error('channel not found');
+  const pl = await get(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=${src.limit || 30}&playlistId=${uploads}&key=${KEY}`, 'json');
+  return (pl.items || []).map((it) => {
+    const sn = it.snippet, id = sn.resourceId?.videoId;
+    return {
+      id: 'yt:' + id, platform: 'youtube', embed: id, url: 'https://www.youtube.com/watch?v=' + id,
+      title: sn.title, published: sn.publishedAt, duration: null,
+      thumb: sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+      source: src.name, sourceKind: src.kind || 'channel', description: sn.description || ''
+    };
+  }).filter((s) => s.embed && s.title !== 'Private video' && s.title !== 'Deleted video' && !/#shorts?\b/i.test(s.title + ' ' + s.description));
 }
 
 async function youtubeDurations(sets) {
@@ -41,11 +59,9 @@ async function youtubeDurations(sets) {
 
 async function fromSource(src) {
   if (src.platform === 'youtube') {
-    const feed = (id) => get(`https://www.youtube.com/feeds/videos.xml?channel_id=${id}`);
-    let xml;
-    try { xml = await feed(src.channelId || await resolveHandle(src.handle)); }
-    catch (e) { if (!(src.channelId && src.handle && KEY)) throw e; xml = await feed(await resolveHandle(src.handle)); }
-    return parseYouTubeFeed(xml, src);
+    if (KEY) return youtubeViaApi(src);  // reliable; the public feed often refuses cloud servers
+    if (!src.channelId) throw new Error('needs YOUTUBE_API_KEY to look up a @handle; or give channelId');
+    return parseYouTubeFeed(await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${src.channelId}`), src);
   }
   if (src.platform === 'mixcloud') {
     return parseMixcloud(await get(`https://api.mixcloud.com/${encodeURIComponent(src.user)}/cloudcasts/?limit=${src.limit || 30}`, 'json'), src);

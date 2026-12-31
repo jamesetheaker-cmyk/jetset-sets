@@ -57,4 +57,15 @@ const b2b = sets.find((s) => s.id === 'yt:AAAAAAAAAA4');
 assert.deepEqual(b2b.djIds, ['black-coffee', 'solomun']);
 const status = JSON.parse(readFileSync(join(dir, 'status.json')));
 assert.ok(status.sources.some((s) => !s.ok), 'a missing source is reported, not fatal');
+// YouTube through the API (when a key is set): durations filter out short clips.
+const dir2 = mkdtempSync(join(tmpdir(), 'sets-'));
+cpSync(new URL('../data/', import.meta.url), dir2, { recursive: true });
+writeFileSync(join(dir2, 'sets.json'), '[]');
+writeFileSync(join(dir2, 'sources.json'), JSON.stringify([{ name: 'Cercle', platform: 'youtube', kind: 'channel', handle: '@Cercle' }]));
+execFileSync('node', [new URL('./fetch.mjs', import.meta.url).pathname], { env: { ...process.env, DATA_DIR: dir2, YOUTUBE_API_KEY: 'TESTKEY', FIXTURES: new URL('./fixtures/', import.meta.url).href } });
+const yt = JSON.parse(readFileSync(join(dir2, 'sets.json')));
+assert.equal(yt.length, 1, 'the 4-minute clip is dropped');
+assert.equal(yt[0].duration, 5462);
+assert.deepEqual(yt[0].djIds, ['anyma']);
+assert.equal(yt[0].tracklist.length, 3);
 console.log(`\nall checks passed · ${sets.length} sets from samples`);
