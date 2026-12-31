@@ -1,4 +1,4 @@
-# Q · every DJ set
+# Q.Aggregator · every DJ set
 
 Every new DJ set from Mixcloud, SoundCloud and YouTube in one place. Follow DJs, search by DJ, venue, festival or radio show, and play sets through each platform's own player, with tracklists you can tap to jump to a track.
 
