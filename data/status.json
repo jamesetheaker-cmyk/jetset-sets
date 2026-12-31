@@ -1,66 +1,66 @@
 {
-  "lastRun": "2026-12-31T05:37:08.756Z",
-  "youtubeKey": false,
+  "lastRun": "2026-12-31T05:44:44.892Z",
+  "youtubeKey": true,
   "sources": [
     {
       "name": "Boiler Room",
       "platform": "youtube",
-      "ok": false,
-      "error": "HTTP 503"
+      "ok": true,
+      "items": 29
     },
     {
       "name": "Cercle",
       "platform": "youtube",
-      "ok": false,
-      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+      "ok": true,
+      "items": 30
     },
     {
       "name": "Mixmag",
       "platform": "youtube",
-      "ok": false,
-      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+      "ok": true,
+      "items": 30
     },
     {
       "name": "HÖR Berlin",
       "platform": "youtube",
       "ok": false,
-      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+      "error": "channel not found"
     },
     {
       "name": "Defected",
       "platform": "youtube",
-      "ok": false,
-      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+      "ok": true,
+      "items": 15
     },
     {
       "name": "DJ Mag",
       "platform": "youtube",
       "ok": false,
-      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+      "error": "channel not found"
     },
     {
       "name": "The Lot Radio",
       "platform": "youtube",
-      "ok": false,
-      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+      "ok": true,
+      "items": 30
     },
     {
       "name": "Keep Hush",
       "platform": "youtube",
-      "ok": false,
-      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+      "ok": true,
+      "items": 30
     },
     {
       "name": "Tomorrowland",
       "platform": "youtube",
-      "ok": false,
-      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+      "ok": true,
+      "items": 30
     },
     {
       "name": "Afterlife",
       "platform": "youtube",
       "ok": false,
-      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+      "error": "channel not found"
     },
     {
       "name": "NTS Radio",
