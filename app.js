@@ -17,7 +17,9 @@ const S = {
   history: store.get('history', []), logged: new Set(),
   lastVisit: store.get('lastVisit', null),
   platform: 'all', length: 'any', locked: store.get('locked', false), query: '', djQuery: '', picking: new Set(),
-  queue: [], timer: null, video: new Set(), premium: store.get('premium', false)
+  queue: [], timer: null, video: new Set(), premium: store.get('premium', false),
+  seed: (Math.random() * 2 ** 31) | 0, // a new home order each time the app opens
+  seen: store.get('seen', {}), visit: Date.now()
 };
 const PLAT = { mixcloud: 'Mixcloud', soundcloud: 'SoundCloud', youtube: 'YouTube' };
 // What actually plays: the audio copy of a YouTube set when there is one, unless the listener chose the video.
@@ -67,7 +69,7 @@ const player = createPlayer($('#stage'), {
     if (on && cur && !S.logged.has(cur.hid)) {
       // Kept on this phone only: the starting point for recommendations tuned to the listener.
       S.logged.add(cur.hid);
-      S.history = [{ hid: cur.hid, djIds: cur.djIds, source: cur.source, platform: cur.platform, t: Date.now() }, ...S.history].slice(0, 300);
+      S.history = [{ hid: cur.hid, djIds: cur.djIds, source: cur.source, platform: cur.platform, t: Date.now(), secs: 0 }, ...S.history.filter((x) => x.hid !== cur.hid)].slice(0, 300);
       store.set('history', S.history);
     }
     dockState();
@@ -102,6 +104,12 @@ function layout() {
 }
 window.addEventListener('resize', layout);
 $('#dockClose').onclick = () => player.stop();
+setInterval(() => {
+  const cur = player.current;
+  if (!player.playing || !cur) return;
+  const h = S.history.find((x) => x.hid === cur.hid);
+  if (h) { h.secs = (h.secs || 0) + 10; h.t = Date.now(); store.set('history', S.history); }
+}, 10000);
 function dockState() {
   const cur = player.current;
   if (!cur) return;
@@ -210,17 +218,32 @@ function card(s) {
     <span class="cart${s.thumb ? ' pic' : ''}">${s.thumb ? `<img src="${esc(s.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('pic');this.replaceWith('${ini}')">` : ini}</span>
     <span class="who">${esc(s.who)}</span><span class="ttl">${esc(label(s))}</span></a>`;
 }
+function remember(hids) {
+  const now = Date.now();
+  let changed = false;
+  for (const h of hids) {
+    const v = S.seen[h];
+    if (v && v.t >= S.visit) continue; // already counted this visit
+    S.seen[h] = { n: v && now - v.t < 2 * 864e5 ? v.n + 1 : 1, t: now }; changed = true;
+  }
+  for (const [h, v] of Object.entries(S.seen)) if (now - v.t > 3 * 864e5) { delete S.seen[h]; changed = true; }
+  if (changed) store.set('seen', S.seen);
+}
 function home() {
   const curated = new Set(S.djs.filter((d) => !d.auto).map((d) => d.id));
   const pool = S.sets.filter(byPlat);
-  const ranked = rankSets(pool, { follows: S.follows, history: S.history, curated, limit: 80 });
+  const djGenre = new Map(S.djs.filter((d) => !d.auto).map((d) => [d.id, d.genre]));
+  // What earlier visits showed near the top (not this visit's, or a re-render would push them down).
+  const seen = Object.fromEntries(Object.entries(S.seen).filter(([, v]) => v.t < S.visit));
+  const ranked = rankSets(pool, { follows: S.follows, history: S.history, curated, djGenre, seed: S.seed, seen, limit: 80 });
+  remember(ranked.slice(0, 12).map((r) => r.s.hid));
   const mine = S.follows.size ? pool.filter((s) => s.djIds?.some((d) => S.follows.has(d))).slice(0, 10) : [];
   lists['follow-strip'] = mine.map((s) => s.hid);
   lists.home = ranked.map((r) => r.s.hid);
   return `${brandBar('<a class="btn" href="#search" aria-label="Search">Search</a>')}
     ${mine.length ? `<h2>FROM DJS YOU FOLLOW <small><a href="#following">${S.follows.size} followed</a></small></h2><div class="strip">${mine.map(card).join('')}</div>` : ''}
-    <h1 style="font-size:26px;margin-top:18px">Top new sets</h1>
-    <p class="sub">The last 30 days, ranked by how fast each set is being played, the DJ's track record and how new it is.${S.follows.size ? ' DJs you follow rank higher.' : ' Tap ＋ on any set to follow the DJ.'}</p>
+    <div class="h1row"><h1 style="font-size:26px;margin-top:18px">${S.follows.size || S.history.length ? 'For you' : 'Top new sets'}</h1><button class="chip" id="mixBtn" aria-label="Show a new mix">↻ New mix</button></div>
+    <p class="sub">${S.follows.size || S.history.length ? 'Popular new sets, tuned to the DJs you follow and what you listen to. A fresh mix each visit.' : 'Popular new sets from the last 30 days, in a fresh mix each visit. The more you listen and follow, the more it learns your taste.'}</p>
     ${platChips()}${lockChip()}
     ${ranked.length ? ranked.map((r) => row(r.s, 'home', r.why)).join('') : `<p class="empty">${S.sets.length ? 'Nothing new on this platform in the last 30 days.' : catalogueEmpty()}</p>`}`;
 }
@@ -323,6 +346,7 @@ function render() {
 
 function bind(h) {
   view.querySelectorAll('[data-plat]').forEach((b) => b.onclick = () => { S.platform = b.dataset.plat; render(); });
+  const mb = $('#mixBtn'); if (mb) mb.onclick = () => { S.seed = (Math.random() * 2 ** 31) | 0; S.visit = Date.now(); render(); };
   const pc = $('#premChip'); if (pc) pc.onclick = () => { S.premium = !S.premium; store.set('premium', S.premium); render(); };
   const lc = $('#lockChip'); if (lc) lc.onclick = () => { S.locked = !S.locked; store.set('locked', S.locked); render(); };
   view.querySelectorAll('[data-len]').forEach((b) => b.onclick = () => { S.length = b.dataset.len; render(); });

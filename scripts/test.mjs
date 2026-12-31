@@ -85,13 +85,14 @@ const pool = [
   mk('mcHot', 'mixcloud', 9000, 2, 'd'), mk('mcSmall', 'mixcloud', 50, 2, 'e'), mk('old', 'youtube', 9e6, 60, 'f'),
   mk('a2', 'youtube', 380000, 3, 'a'), mk('a3', 'youtube', 370000, 3, 'a')
 ];
-const order = rankSets(pool, { now }).map((r) => r.s.id);
+const fixed = { now, temperature: 0, exploreEvery: 0 };
+const order = rankSets(pool, fixed).map((r) => r.s.id);
 assert.ok(!order.includes('old'), 'older than 30 days is left out');
 assert.ok(order.indexOf('hot') < order.indexOf('stale'), 'same views, newer wins');
 assert.ok(order.indexOf('hot') < order.indexOf('small'), 'more views per day wins');
 assert.ok(order.indexOf('mcHot') < order.indexOf('small'), 'a hot Mixcloud set beats a weak YouTube one (ranked within platform)');
 assert.ok(order.slice(0, 3).filter((id) => id.startsWith('a') || id === 'hot').length <= 2, 'one DJ cannot take the whole top 3');
-const personal = rankSets(pool, { now, follows: new Set(['e']) }).map((r) => r.s.id);
+const personal = rankSets(pool, { ...fixed, follows: new Set(['e']) }).map((r) => r.s.id);
 assert.ok(personal.indexOf('mcSmall') < order.indexOf('mcSmall'), 'following a DJ lifts their sets');
 const { enrich } = await import('./lib.mjs');
 const k = enrich({ title: 'Outsiders: Rush Hour - End Of The Year Special | Kiosk Radio 27.12.2026', source: 'Kiosk Radio', description: '' }, djs);
@@ -129,4 +130,35 @@ console.log('ranking checks passed');
   assert(isSet({ title: 'Max Styler | Boiler Room Miami' }), 'a set is a set');
   assert(isSet({ title: 'Peggy Gou DJ set' }) && !isSet({ id: 'yt:x', title: 'Peggy Gou DJ set' }, ['yt:x']), 'manual exclude list works');
   console.log('not-a-set checks passed');
+}
+
+// ---------- variety and taste ----------
+{
+  const { rankSets: rank } = await import('../rank.js');
+  const now = Date.parse('2026-12-31T12:00:00Z');
+  const genres = ['Techno', 'House', 'Afro house', 'Electronic & bass'];
+  const big = Array.from({ length: 60 }, (_, i) => ({
+    id: 'x' + i, hid: 'h' + i, platform: i % 3 ? 'youtube' : 'mixcloud', views: Math.round(5e5 / (1 + i) ** 1.2) + 50,
+    djIds: ['dj' + i], source: 'S' + (i % 7), published: new Date(now - ((i * 7) % 20 + 0.6) * 864e5).toISOString()
+  }));
+  const djGenre = new Map(big.map((s, i) => [s.djIds[0], genres[i % 4]]));
+  const top = (seed, o = {}) => rank(big, { now, seed, djGenre, ...o }).slice(0, 10).map((r) => r.s.id);
+  assert.deepEqual(top(7), top(7), 'same visit, same order');
+  const a = top(1), b = top(2);
+  assert.notDeepEqual(a, b, 'a new visit gives a new order');
+  const overlap = a.filter((x) => b.includes(x)).length;
+  assert.ok(overlap >= 4, `popular sets still lead (top-10 overlap ${overlap})`);
+  const best = rank(big, { now, temperature: 0, exploreEvery: 0, djGenre })[0].s.id;
+  const hits = Array.from({ length: 40 }, (_, k) => top(100 + k).includes(best)).filter(Boolean).length;
+  assert.ok(hits >= 30, `the strongest set is in the top 10 on most visits (${hits}/40)`);
+  const seen = Object.fromEntries(a.map((id) => ['h' + id.slice(1), { n: 3, t: now - 3600e3 }]));
+  const after = top(1, { seen });
+  assert.ok(after.filter((x) => a.includes(x)).length < 10, 'sets shown on recent visits step back');
+  // Taste: long listens to house DJs lift house; a quick skip lowers that DJ.
+  const history = big.filter((s, i) => genres[i % 4] === 'House').slice(0, 6).map((s) => ({ hid: 'zz', djIds: s.djIds, source: s.source, t: now - 864e5, secs: 1800 }));
+  const houseShare = (o) => rank(big, { now, seed: 5, djGenre, ...o }).slice(0, 10).filter((r) => djGenre.get(r.s.djIds[0]) === 'House').length;
+  assert.ok(houseShare({ history }) > houseShare({}), 'listening to house brings more house');
+  const heard = rank(big, { now, seed: 5, djGenre, temperature: 0, history: [{ hid: 'h0', djIds: ['dj0'], source: 'S0', t: now, secs: 3600 }] }).findIndex((r) => r.s.id === 'x0');
+  assert.ok(heard > 0, 'a set already heard steps back');
+  console.log('variety and taste checks passed');
 }
