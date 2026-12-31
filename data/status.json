@@ -1,5 +1,5 @@
 {
-  "lastRun": "2026-12-31T05:44:44.892Z",
+  "lastRun": "2026-12-31T05:46:18.105Z",
   "youtubeKey": true,
   "sources": [
     {
@@ -23,8 +23,8 @@
     {
       "name": "HÖR Berlin",
       "platform": "youtube",
-      "ok": false,
-      "error": "channel not found"
+      "ok": true,
+      "items": 27
     },
     {
       "name": "Defected",
@@ -35,8 +35,8 @@
     {
       "name": "DJ Mag",
       "platform": "youtube",
-      "ok": false,
-      "error": "channel not found"
+      "ok": true,
+      "items": 30
     },
     {
       "name": "The Lot Radio",
@@ -55,12 +55,6 @@
       "platform": "youtube",
       "ok": true,
       "items": 30
-    },
-    {
-      "name": "Afterlife",
-      "platform": "youtube",
-      "ok": false,
-      "error": "channel not found"
     },
     {
       "name": "NTS Radio",
