@@ -28,8 +28,23 @@ async function resolveHandle_unused(handle) {
 }
 
 // Latest uploads through the YouTube Data API: about 2 quota units per channel per run.
+// A channel given only by name is looked up once (100 quota units) and remembered in data/resolved.json.
+const resolved = await read('resolved.json', {});
+async function channelIdFor(src) {
+  if (src.channelId) return src.channelId;
+  if (!src.search) return null;
+  if (resolved[src.search]) return resolved[src.search];
+  const j = await get(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=1&q=${encodeURIComponent(src.search)}&key=${KEY}`, 'json');
+  const id = j.items?.[0]?.snippet?.channelId || j.items?.[0]?.id?.channelId;
+  if (!id) throw new Error('channel not found by search');
+  resolved[src.search] = id;
+  await writeFile(new URL('resolved.json', root), JSON.stringify(resolved, null, 1));
+  return id;
+}
+
 async function youtubeViaApi(src) {
-  const q = src.channelId ? `id=${src.channelId}` : `forHandle=${encodeURIComponent(src.handle)}`;
+  const cid = await channelIdFor(src);
+  const q = cid ? `id=${cid}` : `forHandle=${encodeURIComponent(src.handle)}`;
   const ch = await get(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&${q}&key=${KEY}`, 'json');
   const uploads = ch.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
   if (!uploads) throw new Error('channel not found');
@@ -60,7 +75,7 @@ async function youtubeDurations(sets) {
 async function fromSource(src) {
   if (src.platform === 'youtube') {
     if (KEY) return youtubeViaApi(src);  // reliable; the public feed often refuses cloud servers
-    if (!src.channelId) throw new Error('needs YOUTUBE_API_KEY to look up a @handle; or give channelId');
+    if (!src.channelId) throw new Error('needs YOUTUBE_API_KEY');
     return parseYouTubeFeed(await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${src.channelId}`), src);
   }
   if (src.platform === 'mixcloud') {

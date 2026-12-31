@@ -22,7 +22,7 @@
   "name": "HÖR Berlin",
   "platform": "youtube",
   "kind": "channel",
-  "handle": "@HOERBERLIN"
+  "search": "HÖR BERLIN"
  },
  {
   "name": "Defected",
@@ -34,7 +34,7 @@
   "name": "DJ Mag",
   "platform": "youtube",
   "kind": "channel",
-  "handle": "@DJMagTV"
+  "channelId": "UCJEKlziKdxoos1qbptjGgLg"
  },
  {
   "name": "The Lot Radio",
@@ -53,12 +53,6 @@
   "platform": "youtube",
   "kind": "channel",
   "handle": "@tomorrowland"
- },
- {
-  "name": "Afterlife",
-  "platform": "youtube",
-  "kind": "channel",
-  "handle": "@Afterlife"
  },
  {
   "name": "NTS Radio",
