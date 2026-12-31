@@ -1,7 +1,7 @@
 // Polls every source in data/sources.json and updates data/sets.json.
 // Run: node scripts/fetch.mjs   (Node 20+). Optional env: YOUTUBE_API_KEY.
 import { readFile, writeFile } from 'node:fs/promises';
-import { parseYouTubeFeed, parseMixcloud, parseSoundCloudRss, enrich, isLongForm, merge, isoDuration } from './lib.mjs';
+import { parseYouTubeFeed, parseMixcloud, parseSoundCloudRss, enrich, isLongForm, merge, isoDuration, pairTwins } from './lib.mjs';
 
 const root = process.env.DATA_DIR ? new URL('file://' + process.env.DATA_DIR.replace(/\/?$/, '/')) : new URL('../data/', import.meta.url);
 const read = async (f, d) => { try { return JSON.parse(await readFile(new URL(f, root), 'utf8')); } catch { return d; } };
@@ -40,6 +40,19 @@ async function channelIdFor(src) {
   resolved[src.search] = id;
   await writeFile(new URL('resolved.json', root), JSON.stringify(resolved, null, 1));
   return id;
+}
+
+// SoundCloud's public feed needs the account's number. Read it once from the profile page and remember it.
+async function soundcloudUserId(src) {
+  if (src.userId) return src.userId;
+  const k = 'sc:' + src.user;
+  if (resolved[k]) return resolved[k];
+  const html = await get(`https://soundcloud.com/${encodeURIComponent(src.user)}`);
+  const m = html.match(/soundcloud:users:(\d+)/) || html.match(/"id":(\d+),"kind":"user"/);
+  if (!m) throw new Error('SoundCloud account number not found');
+  resolved[k] = m[1];
+  await writeFile(new URL('resolved.json', root), JSON.stringify(resolved, null, 1));
+  return m[1];
 }
 
 async function youtubeViaApi(src) {
@@ -107,8 +120,8 @@ async function fromSource(src) {
     return parseMixcloud(await get(`https://api.mixcloud.com/${encodeURIComponent(src.user)}/cloudcasts/?limit=${src.limit || 30}`, 'json'), src);
   }
   if (src.platform === 'soundcloud') {
-    if (!src.userId) throw new Error('needs the numeric SoundCloud userId');
-    return parseSoundCloudRss(await get(`https://feeds.soundcloud.com/users/soundcloud:users:${src.userId}/sounds.rss`), src);
+    const uid = await soundcloudUserId(src);
+    return parseSoundCloudRss(await get(`https://feeds.soundcloud.com/users/soundcloud:users:${uid}/sounds.rss`), src);
   }
   throw new Error('unknown platform ' + src.platform);
 }
@@ -138,10 +151,12 @@ incoming = incoming
   .map((s) => enrich(s, djs));
 
 // Re-label older sets too, so new DJs on the list pick up their back catalogue.
-const sets = merge(existing.map((s) => enrich(s, djs)), incoming).filter((s) => !notLive.has(s.id));
+let sets = merge(existing.map((s) => enrich(s, djs)), incoming).filter((s) => !notLive.has(s.id));
+sets = pairTwins(sets);
+status.twins = sets.filter((s) => s.audio).length;
 try { await refreshYouTubeStats(sets); } catch (e) { status.statsError = String(e.message || e); }
 await writeFile(new URL('sets.json', root), JSON.stringify(sets));
 await writeFile(new URL('status.json', root), JSON.stringify(status, null, 2));
 
 for (const s of status.sources) console.log(s.ok ? `ok   ${s.platform.padEnd(10)} ${s.name}: ${s.items}` : `FAIL ${s.platform.padEnd(10)} ${s.name}: ${s.error}`);
-console.log(`catalogue: ${sets.length} sets (${incoming.length} seen this run)`);
+console.log(`catalogue: ${sets.length} sets (${incoming.length} seen this run); ${status.twins} YouTube sets paired with an audio copy`);

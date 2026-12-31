@@ -99,3 +99,26 @@ assert.equal(k.who, 'Outsiders: Rush Hour'); assert.equal(k.where, 'End Of The Y
 const br = enrich({ title: 'Unknown DJ | Boiler Room Seoul', source: 'Boiler Room', description: '' }, djs);
 assert.equal(br.where, 'Boiler Room Seoul');
 console.log('ranking checks passed');
+
+// ---------- audio twins ----------
+{
+  const { pairTwins } = await import('./lib.mjs');
+  const base = { published: '2026-12-10T10:00:00Z' };
+  const sets = [
+    { ...base, id: 'yt:1', platform: 'youtube', title: 'Kowton | Boiler Room London', source: 'Boiler Room', duration: 3560, djIds: ['a-kowton'] },
+    { ...base, id: 'sc:1', platform: 'soundcloud', title: 'Kowton Boiler Room London DJ Set', source: 'Boiler Room (SoundCloud)', duration: 3567, embed: 'https://soundcloud.com/platform/kowton', url: 'https://soundcloud.com/platform/kowton', djIds: ['a-kowton'] },
+    { ...base, id: 'yt:2', platform: 'youtube', title: 'Peggy Gou | Boiler Room Seoul', source: 'Boiler Room', duration: 5400, djIds: ['peggy-gou'] },
+    { ...base, id: 'sc:2', platform: 'soundcloud', title: 'Peggy Gou Boiler Room Seoul DJ Set', source: 'Boiler Room (SoundCloud)', duration: 3600, djIds: ['peggy-gou'] }, // 30 min shorter: a different recording
+    { ...base, id: 'mc:3', platform: 'mixcloud', title: 'Satoshi Tomiie @ The Lot Radio 12-23-2026', source: 'The Lot Radio (Mixcloud)', duration: 3570, djIds: ['satoshi-tomiie'] },
+    { ...base, id: 'yt:3', platform: 'youtube', title: 'Satoshi Tomiie @TheLotRadio 12-23-2026', source: 'The Lot Radio', duration: 3565, djIds: ['satoshi-tomiie'] },
+    { ...base, id: 'yt:4', platform: 'youtube', title: 'Nick León @TheLotRadio 12-18-2026', source: 'The Lot Radio', duration: 3513, djIds: ['a-nick-leon'] }
+  ];
+  const out = pairTwins(sets);
+  const by = Object.fromEntries(out.map((s) => [s.id, s]));
+  assert(by['yt:1'].audio?.id === 'sc:1' && by['sc:1'].twinOf === 'yt:1', 'Boiler Room video pairs with its SoundCloud audio');
+  assert(!by['yt:2'].audio, 'a recording of a different length is not paired');
+  assert(by['yt:3'].audio?.platform === 'mixcloud', 'Lot Radio video pairs with its Mixcloud show');
+  assert(!by['yt:4'].audio, 'no audio copy, no pair');
+  assert(pairTwins(out).filter((s) => s.audio).length === 2, 're-pairing is stable');
+  console.log('twin checks passed');
+}

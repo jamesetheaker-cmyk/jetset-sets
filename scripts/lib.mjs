@@ -139,7 +139,7 @@ export function splitTitle(title) {
   let t = title.replace(/\s+/g, ' ').trim().replace(DATE_TAIL, '').replace(/\s*\/\/\s*$/, '').trim();
   let m;
   if ((m = t.match(/^(.+?)\s*\|\s*(.+)$/))) return { who: m[1], where: m[2] };
-  if ((m = t.match(/^(.+?)\s+@\s+(.+)$/))) return { who: m[1], where: m[2] };
+  if ((m = t.match(/^(.+?)\s+@\s*(.+)$/))) return { who: m[1], where: m[2] };
   if ((m = t.match(/^(.+?)\s+(?:live|dj set)\s+(?:at|from|in|above|on|for)\s+(.+?)(?:\s+for\s+.+)?$/i))) return { who: m[1], where: m[2] };
   if ((m = t.match(/^(.+?)\s+[-–—]\s+(.+)$/))) return { who: m[1], where: m[2] };
   if ((m = t.match(/^(.+?):\s+(.+)$/)) && m[1].length <= 40) return { who: m[1], where: m[2] };
@@ -184,4 +184,42 @@ export function merge(existing, incoming, cap = 3000) {
   const byId = new Map(existing.map((s) => [s.id, s]));
   for (const s of incoming) byId.set(s.id, { ...byId.get(s.id), ...s, firstSeen: byId.get(s.id)?.firstSeen || new Date().toISOString() });
   return [...byId.values()].sort((a, b) => (b.published || '').localeCompare(a.published || '')).slice(0, cap);
+}
+
+// ---------- audio twins ----------
+// Many video sets are also posted as audio (Boiler Room on SoundCloud, radio stations on Mixcloud).
+// Pair each YouTube set with its audio copy so the app can play the audio: no video player,
+// and it keeps playing with the phone locked. The YouTube video stays available as an option.
+const TWIN_STOP = new Set('the a an and of at in on for live set sets dj djs b2b b3b with w x vs radio show mix full official video audio stream recording session sessions part pt hd 4k'.split(' '));
+const twinTokens = (s, drop) => new Set(norm(s).split(' ').filter((w) => w.length > 1 && !TWIN_STOP.has(w) && !drop.has(w) && !/^\d+$/.test(w)));
+function jaccard(a, b) { let i = 0; for (const x of a) if (b.has(x)) i++; return i / (a.size + b.size - i || 1); }
+
+export function pairTwins(sets, { maxDays = 45 } = {}) {
+  const audio = sets.filter((s) => s.platform !== 'youtube');
+  const out = sets.map((s) => { const { audio: _a, twinOf: _t, ...rest } = s; return rest; });
+  const byId = new Map(out.map((s) => [s.id, s]));
+  const taken = new Set();
+  const cands = [];
+  for (const y of out.filter((s) => s.platform === 'youtube')) {
+    for (const a of audio) {
+      const days = Math.abs(new Date(a.published) - new Date(y.published)) / 864e5;
+      if (!(days <= maxDays)) continue;
+      const dd = y.duration && a.duration ? Math.abs(y.duration - a.duration) : null;
+      if (dd != null && dd > Math.max(240, 0.06 * y.duration)) continue;
+      const drop = new Set([...norm(y.source || '').split(' '), ...norm(a.source || '').split(' '), 'boiler', 'room', 'lot', 'thelotradio']);
+      const j = jaccard(twinTokens(y.title, drop), twinTokens(a.title, drop));
+      const sameDj = !!(y.djIds?.[0] && y.djIds[0] === a.djIds?.[0]);
+      if (j < 0.5 || (!sameDj && j < 0.7) || dd == null && j < 0.85) continue;
+      cands.push({ y: y.id, a: a.id, score: j + (sameDj ? 0.3 : 0) + (dd != null && dd < 120 ? 0.2 : 0) - days / 365 });
+    }
+  }
+  const usedY = new Set();
+  for (const c of cands.sort((p, q) => q.score - p.score)) {
+    if (usedY.has(c.y) || taken.has(c.a)) continue;
+    usedY.add(c.y); taken.add(c.a);
+    const a = byId.get(c.a);
+    byId.get(c.y).audio = { id: a.id, platform: a.platform, embed: a.embed, url: a.url, source: a.source };
+    a.twinOf = c.y;
+  }
+  return out;
 }

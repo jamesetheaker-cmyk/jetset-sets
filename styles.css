@@ -9,7 +9,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 main{width:100%;max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 20px 24px}
-.brand{font-weight:800;font-size:15px;letter-spacing:-.02em}.brand b{color:var(--lime)}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.02em;padding:10px 0}.brand b{color:var(--lime)}
 .top{display:flex;justify-content:space-between;align-items:center;min-height:44px}
 h1{margin:14px 0 4px;font-size:30px;line-height:1.1;letter-spacing:-.03em;font-weight:800}
 h2{margin:24px 0 6px;font-size:13px;letter-spacing:.08em;font-weight:800;display:flex;justify-content:space-between;align-items:baseline}
@@ -82,3 +82,14 @@ a.pick{display:flex}
 .dockbar .dockfol{border:1px solid var(--edge);border-radius:20px;font-size:16px;font-weight:800}
 .dockbar .dockfol[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
 h2 small a{color:var(--lime)}
+.topr{display:flex;gap:8px;align-items:center}
+.kicker{margin:14px 0 4px;font-size:12px;color:var(--lime);font-weight:700}
+.cover{margin:10px -20px 4px;aspect-ratio:16/9;background:#111;overflow:hidden}.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.heroslot{margin:10px -20px 4px;aspect-ratio:16/9;background:#111}
+body.hero #dock{position:absolute;bottom:auto;background:#000;border:0}
+body.hero .dockbar,body.hero #dockHint{display:none}
+.btns.wrap{flex-wrap:wrap}.btns.wrap>*{flex:1 1 45%}
+.lnk{color:var(--mute);text-decoration:underline}
+.row[data-hid]{cursor:pointer}
+body.hero #stage{aspect-ratio:16/9;overflow:hidden}body.hero #stage .yt{min-height:0;height:100%}
+.djname{margin:12px 0 0;font-size:13px;font-weight:800}

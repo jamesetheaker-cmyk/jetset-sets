@@ -17,9 +17,15 @@ const S = {
   history: store.get('history', []), logged: new Set(),
   lastVisit: store.get('lastVisit', null),
   platform: 'all', length: 'any', locked: store.get('locked', false), query: '', djQuery: '', picking: new Set(),
-  queue: [], timer: null
+  queue: [], timer: null, video: new Set()
 };
 const PLAT = { mixcloud: 'Mixcloud', soundcloud: 'SoundCloud', youtube: 'YouTube' };
+// What actually plays: the audio copy of a YouTube set when there is one, unless the listener chose the video.
+const playable = (s) => (s.audio && !S.video.has(s.hid) ? { ...s, platform: s.audio.platform, embed: s.audio.embed, url: s.audio.url, viaAudio: true } : s);
+const isVideo = (s) => playable(s).platform === 'youtube';
+const platLabel = (s) => (s.audio ? `${PLAT[s.audio.platform]} · video too` : PLAT[s.platform] + (s.platform === 'youtube' ? ' · video' : ''));
+const brandBar = (right = '') => `<div class="top"><a class="brand" href="#home" aria-label="${esc(BRAND)} home">${esc(BRAND).replace(/^Q/, '<b>Q</b>')}</a><span class="topr">${right}</span></div>`;
+const backBtn = () => `<a class="btn" href="javascript:history.back()" aria-label="Back">←</a>`;
 
 const hid = (id) => { let h = 5381; for (const c of id) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 's' + (h >>> 0).toString(36); };
 const initials = (n) => n.replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(Boolean).slice(0, 3).map((w) => w[0]).join('').toUpperCase() || '♪';
@@ -46,7 +52,7 @@ const player = createPlayer($('#stage'), {
     $('#dockHint').hidden = true;
     if (set) { $('#dockTitle').textContent = `${set.who} — ${label(set)}`; $('#dockTitle').href = '#' + set.hid; }
     dockFollow();
-    requestAnimationFrame(() => document.body.style.setProperty('--dock', set ? $('#dock').offsetHeight + 'px' : '0px'));
+    layout();
   },
   onState: (on) => {
     if (on) $('#dockHint').hidden = true;
@@ -59,9 +65,29 @@ const player = createPlayer($('#stage'), {
     }
     const b = $('#playBtn');
     if (b && player.current?.hid === b.dataset.hid) b.textContent = on ? 'Pause ▮▮' : 'Play ▶';
-    requestAnimationFrame(() => document.body.style.setProperty('--dock', player.current ? $('#dock').offsetHeight + 'px' : '0px'));
+    layout();
   }
 });
+
+// A YouTube video sits at the top of its own set page, full width, like cover art. Anywhere else it
+// rides in the player bar. The player is never moved in the page (that would restart it): the bar
+// itself is placed over a slot in the set page.
+function layout() {
+  requestAnimationFrame(() => {
+    const cur = player.current, slot = $('#heroSlot'), dock = $('#dock');
+    const hero = !!(cur && slot && cur.platform === 'youtube' && slot.dataset.hid === cur.hid);
+    document.body.classList.toggle('hero', hero);
+    if (hero) {
+      slot.style.height = $('#stage').offsetHeight + 'px';
+      dock.style.top = (slot.getBoundingClientRect().top + window.scrollY) + 'px';
+      document.body.style.setProperty('--dock', '0px');
+    } else {
+      dock.style.top = '';
+      document.body.style.setProperty('--dock', cur ? dock.offsetHeight + 'px' : '0px');
+    }
+  });
+}
+window.addEventListener('resize', layout);
 $('#dockClose').onclick = () => player.stop();
 function dockFollow() {
   const b = $('#dockFollow'), d = player.current?.djIds?.[0];
@@ -77,11 +103,11 @@ function toggleFollow(id) { S.follows.has(id) ? S.follows.delete(id) : S.follows
 $('#dockNext').onclick = () => next();
 
 async function start(set, t) {
-  const ok = await player.play(set, t);
-  if (!ok && player.current?.id === set.id) {
+  const ok = await player.play(playable(set), t);
+  if (!ok && player.current?.id === set.id && !document.body.classList.contains('hero')) {
     // iPhone blocked starting sound from our button: point at the platform's own play button.
     $('#dockHint').hidden = false;
-    requestAnimationFrame(() => document.body.style.setProperty('--dock', $('#dock').offsetHeight + 'px'));
+    layout();
   }
 }
 function next() {
@@ -100,12 +126,12 @@ function row(s, list, why = '') {
     ? `<span class="art pic"><img src="${esc(s.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('pic');this.replaceWith('${ini}')"></span>`
     : `<span class="art">${ini}</span>`;
   const dj = s.djIds?.[0];
-  return `<div class="row">
+  return `<div class="row" data-hid="${s.hid}" data-q="${list}">
     <a href="#${s.hid}" data-q="${list}" aria-label="Open ${esc(s.title)}">${art}</a>
     <div class="meta">
-      ${dj ? `<a class="who" href="#dj-${dj}">${esc(s.who)}</a>` : `<span class="who">${esc(s.who)}</span>`}
+      <span class="who">${esc(s.who)}</span>
       <a class="ttl" href="#${s.hid}" data-q="${list}">${esc(label(s))}</a>
-      <span class="line">${why ? `<span class="why">${why}</span>` : ''}${s.views ? `<span>${views(s.views)} ${s.platform === 'youtube' ? 'views' : 'plays'}</span>` : ''}<span class="tag">${PLAT[s.platform]}${s.platform === 'youtube' ? ' · video' : ''}</span>${s.duration ? `<span>${dur(s.duration)}</span>` : ''}<span>${ago(s.published)}</span><span>· ${esc(s.source)}</span></span>
+      <span class="line">${why ? `<span class="why">${why}</span>` : ''}${s.views ? `<span>${views(s.views)} ${s.platform === 'youtube' ? 'views' : 'plays'}</span>` : ''}<span class="tag">${platLabel(s)}</span>${s.duration ? `<span>${dur(s.duration)}</span>` : ''}<span>${ago(s.published)}</span><span>· ${esc(s.source)}</span></span>
     </div>${dj ? `<button class="fol" data-toggle="${dj}" aria-pressed="${S.follows.has(dj)}" aria-label="${S.follows.has(dj) ? 'Unfollow' : 'Follow'} ${esc(s.who)}">${S.follows.has(dj) ? '✓' : '+'}</button>` : ''}</div>`;
 }
 const lists = {};
@@ -113,11 +139,17 @@ function listHtml(name, sets, empty) {
   lists[name] = sets.map((s) => s.hid);
   return sets.length ? sets.map((s) => row(s, name)).join('') : `<p class="empty">${empty}</p>`;
 }
-view.addEventListener('click', (e) => { const a = e.target.closest('a[data-q]'); if (a) S.queue = lists[a.dataset.q] || []; });
+view.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-q]');
+  if (a) { S.queue = lists[a.dataset.q] || []; return; }
+  // Tapping anywhere on a set row opens that set (the + button keeps its own job).
+  const r = e.target.closest('.row[data-hid]');
+  if (r && !e.target.closest('button,a')) { S.queue = lists[r.dataset.q] || []; location.hash = r.dataset.hid; }
+});
 
 const chips = (items, cur, attr) => `<div class="chips" role="group">${items.map(([k, l]) => `<button class="chip" data-${attr}="${k}" aria-pressed="${cur === k}">${l}</button>`).join('')}</div>`;
 const platChips = () => chips([['all', 'All'], ['mixcloud', 'Mixcloud'], ['soundcloud', 'SoundCloud'], ['youtube', 'YouTube']], S.platform, 'plat');
-const byPlat = (s) => (S.platform === 'all' || s.platform === S.platform) && !(S.locked && s.platform === 'youtube');
+const byPlat = (s) => !s.twinOf && (S.platform === 'all' || s.platform === S.platform || s.audio?.platform === S.platform) && !(S.locked && s.platform === 'youtube' && !s.audio);
 const lockChip = () => `<div class="chips"><button class="chip" id="lockChip" aria-pressed="${S.locked}">${S.locked ? '✓ ' : ''}Plays with screen locked</button></div>`;
 const catalogueEmpty = () => 'The catalogue is filling up. It updates every 30 minutes.';
 
@@ -158,7 +190,7 @@ function home() {
   const mine = S.follows.size ? pool.filter((s) => s.djIds?.some((d) => S.follows.has(d))).slice(0, 10) : [];
   lists['follow-strip'] = mine.map((s) => s.hid);
   lists.home = ranked.map((r) => r.s.hid);
-  return `<div class="top"><span class="brand"><b>${esc(BRAND)}</b></span><a class="btn" href="#search" aria-label="Search">Search</a></div>
+  return `${brandBar('<a class="btn" href="#search" aria-label="Search">Search</a>')}
     ${mine.length ? `<h2>FROM DJS YOU FOLLOW <small><a href="#following">${S.follows.size} followed</a></small></h2><div class="strip">${mine.map(card).join('')}</div>` : ''}
     <h1 style="font-size:26px;margin-top:18px">Top new sets</h1>
     <p class="sub">The last 30 days, ranked by how fast each set is being played, the DJ's track record and how new it is.${S.follows.size ? ' DJs you follow rank higher.' : ' Tap ＋ on any set to follow the DJ.'}</p>
@@ -169,7 +201,7 @@ function following() {
   const st = S.status;
   const okN = st?.sources?.filter((x) => x.ok).length ?? 0;
   const mine = S.djs.filter((d) => S.follows.has(d.id));
-  return `<h1>DJs</h1>
+  return `${brandBar()}<h1>DJs</h1>
     <p class="sub">${S.follows.size} followed. Tap to follow or unfollow. New sets from DJs you follow show at the top of Home.</p>
     ${mine.length ? `<div class="grid" style="margin-top:12px">${mine.map((d) => djButton(d, 'toggle', true)).join('')}</div>` : ''}
     ${djSearch()}<div id="djlist">${djSections('toggle', (id) => S.follows.has(id))}</div>
@@ -184,7 +216,7 @@ function search() {
   const minLen = { any: 0, h1: 3600, h2: 7200 }[S.length];
   const hits = S.sets.filter((s) => byPlat(s) && (!minLen || (s.duration || 0) >= minLen) && q.every((w) => hay(s).includes(w)));
   const djHits = q.length ? S.djs.filter((d) => q.every((w) => d.name.toLowerCase().includes(w))).sort((a, b) => count(b.id) - count(a.id)).slice(0, 6) : [];
-  return `<h1>Search</h1>
+  return `${brandBar()}<h1>Search</h1>
     <label class="search"><svg class="i" viewBox="0 0 24 24" style="color:var(--lime)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
       <input id="q" type="search" value="${esc(S.query)}" placeholder="DJ, venue, festival, radio show" autocomplete="off" aria-label="Search sets"></label>
     ${platChips()}${lockChip()}
@@ -197,15 +229,15 @@ function search() {
 }
 function saved() {
   const list = S.sets.filter((s) => S.saved.has(s.hid));
-  return `<h1>Saved</h1><p class="sub">${nSets(list.length)} saved</p>${listHtml('saved', list, 'Tap Save on any set to keep it here.')}`;
+  return `${brandBar()}<h1>Saved</h1><p class="sub">${nSets(list.length)} saved</p>${listHtml('saved', list, 'Tap Save on any set to keep it here.')}`;
 }
 function dj(id) {
   const d = S.djById.get(id);
-  if (!d) return `<p class="empty">Not found. <a href="#home">Back home</a></p>`;
+  if (!d) return `${brandBar()}<p class="empty">Not found. <a href="#home">Back home</a></p>`;
   const list = S.sets.filter((s) => s.djIds?.includes(id) && byPlat(s));
   const srcs = [...new Set(S.sets.filter((s) => s.djIds?.includes(id)).map((s) => s.source))];
   const f = S.follows.has(id);
-  return `<div class="top"><a class="btn" href="javascript:history.back()" aria-label="Back">←</a></div>
+  return `${brandBar(backBtn())}
     <div class="djhead"><div class="avatar">${esc(initials(d.name))}</div><div><h1 style="margin:0">${esc(d.name)}</h1><p class="sub">${esc(d.auto ? 'On ' + d.genre : d.genre)}</p></div></div>
     <div class="btns"><button class="btn ${f ? 'ghost-lime' : 'lime'}" data-toggle="${id}">${f ? 'Following ✓' : 'Follow'}</button></div>
     ${srcs.length ? `<p class="note">Found on: ${srcs.map(esc).join(' · ')}</p>` : ''}
@@ -216,25 +248,30 @@ function dj(id) {
 function setPage(s) {
   const mine = player.current?.hid === s.hid;
   const sv = S.saved.has(s.hid);
-  const djLinks = (s.djIds || []).map((d) => S.djById.get(d)).filter(Boolean).map((d) => `<a href="#dj-${d.id}" style="color:var(--lime);font-weight:700">${esc(d.name)}</a>`).join(' · ') || `<span style="color:var(--lime);font-weight:700">${esc(s.who)}</span>`;
+  const djs = (s.djIds || []).map((d) => S.djById.get(d)).filter(Boolean);
   if (!S.queue.includes(s.hid)) S.queue = [s.hid];
   const qi = S.queue.indexOf(s.hid);
   const upNext = S.queue.slice(qi + 1, qi + 4).map((h) => S.setByHid.get(h)).filter(Boolean);
-  return `<div class="top"><a class="btn" href="javascript:history.back()" aria-label="Back">←</a><span class="tag">${PLAT[s.platform]}</span></div>
-    <p style="margin:10px 0 4px;font-size:12px">${djLinks}</p>
+  const vid = isVideo(s);
+  const art = s.thumb ? `<div class="cover"><img src="${esc(s.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : '';
+  const pl = playable(s);
+  return `${brandBar(backBtn())}
+    ${vid ? `<div id="heroSlot" class="heroslot" data-hid="${s.hid}"></div>` : art}
+    <p class="kicker">${esc(djs.map((d) => d.name).join(' · ') || s.who)}</p>
     <h1 style="margin-top:0;font-size:24px">${esc(label(s))}</h1>
-    <p class="sub">${esc(s.title)}</p>
-    <p class="sub" style="margin-top:4px">${esc(s.source)} · ${ago(s.published)}${s.duration ? ' · ' + dur(s.duration) : ''}</p>
+    <p class="sub">${esc(s.source)} · ${ago(s.published)}${s.duration ? ' · ' + dur(s.duration) : ''} · <span class="tag">${PLAT[pl.platform]}${vid ? ' · video' : ''}</span></p>
     <div class="btns">
       <button class="btn lime" id="playBtn" data-hid="${s.hid}">${mine && player.playing ? 'Pause ▮▮' : 'Play ▶'}</button>
       <button class="btn" id="saveBtn" aria-pressed="${sv}">${sv ? 'Saved ✓' : 'Save'}</button>
     </div>
-    <div class="btns">${(s.djIds || []).slice(0, 2).map((d) => S.djById.get(d)).filter(Boolean).map((d) => `<button class="btn ${S.follows.has(d.id) ? 'ghost-lime' : ''}" data-toggle="${d.id}">${S.follows.has(d.id) ? 'Following ' + esc(d.name) + ' ✓' : '＋ Follow ' + esc(d.name)}</button>`).join('')}</div>
-    <div class="btns"><a class="btn" id="handoff" href="${esc(s.url)}" target="_blank" rel="noopener">${s.platform === 'youtube' ? 'Open in the YouTube app ↗' : 'Open in ' + PLAT[s.platform] + ' ↗'}</a></div>
-    ${s.platform === 'youtube' ? `<p class="note">YouTube sets need the screen on: YouTube stops embedded videos when the phone locks. The YouTube app keeps playing with the screen locked only with YouTube Premium. For listening with your phone in your pocket, pick a Mixcloud or SoundCloud set, or turn on "Plays with screen locked" to hide video sets.</p>` : ''}
+    ${s.audio ? `<div class="btns"><button class="btn" id="vidBtn">${vid ? 'Audio only · plays with screen locked' : 'Watch the video instead'}</button></div>` : ''}
+    <p class="note">${s.audio ? (vid ? 'Video from YouTube. YouTube stops when the phone locks; switch to audio to keep listening.' : `Audio from ${esc(s.audio.source)} on ${PLAT[s.audio.platform]}: keeps playing with the screen locked.`)
+      : vid ? 'Video from YouTube. YouTube stops when the phone locks. No audio copy of this set has been found yet; it is checked every 30 minutes.' : 'Keeps playing with the screen locked.'}</p>
     <h2>TRACKLIST <small>${s.tracklist?.length ? s.tracklist.length + ' cues · tap to jump' : 'none published'}</small></h2>
     <div id="trks">${(s.tracklist || []).map((t, i) => `<button class="trk" data-t="${t.t}" data-i="${i}"><time>${clock(t.t)}</time><span>${esc(t.text)}</span></button>`).join('') || `<p class="note">The uploader hasn't posted timestamps for this set.</p>`}</div>
-    ${upNext.length ? `<h2>UP NEXT</h2>${listHtml('queue-view', upNext, '')}` : ''}`;
+    ${djs.length ? `<h2>THE DJ${djs.length > 1 ? 'S' : ''}</h2>${djs.slice(0, 3).map((d) => `<p class="djname">${esc(d.name)}</p><div class="btns" style="margin-top:6px"><button class="btn ${S.follows.has(d.id) ? 'ghost-lime' : ''}" data-toggle="${d.id}">${S.follows.has(d.id) ? 'Following ✓' : '＋ Follow'}</button><a class="btn" href="#dj-${d.id}">All their sets →</a></div>`).join('')}` : ''}
+    ${upNext.length ? `<h2>UP NEXT</h2>${listHtml('queue-view', upNext, '')}` : ''}
+    <p class="note"><a class="lnk" id="handoff" href="${esc(pl.url)}" target="_blank" rel="noopener">Open on ${PLAT[pl.platform]} ↗</a></p>`;
 }
 
 // ---------- routing ----------
@@ -274,7 +311,19 @@ function bind(h) {
   const s = S.setByHid.get(h);
   if (!s) return;
   // Put the platform's player on screen straight away, so the first tap can start it.
-  if (!player.current || (!player.playing && player.current.id !== s.id)) player.load(s);
+  if (!player.current || (!player.playing && player.current.id !== s.id)) player.load(playable(s));
+  else if (player.current.id === s.id && player.current.platform !== playable(s).platform && !player.playing) player.load(playable(s));
+  layout();
+  const vb = $('#vidBtn');
+  if (vb) vb.onclick = async () => {
+    const same = player.current?.id === s.id, was = same && player.playing;
+    const t = same ? await player.time() : 0;
+    S.video.has(s.hid) ? S.video.delete(s.hid) : S.video.add(s.hid);
+    if (same) player.load(playable(s), { start: t });
+    render();
+    if (was) start(s, t);
+  };
+
   $('#playBtn').onclick = () => {
     if (player.current?.id === s.id && player.playing) return player.toggle();
     start(s);
@@ -292,7 +341,7 @@ function bind(h) {
     let k = -1; cues.forEach((c, i) => { if (t >= c.t) k = i; });
     view.querySelectorAll('.trk').forEach((b) => b.classList.toggle('now', Number(b.dataset.i) === k));
     const a = $('#handoff');
-    if (a && s.platform === 'youtube' && t > 5) a.href = `https://www.youtube.com/watch?v=${s.embed}&t=${Math.floor(t)}s`;
+    if (a && isVideo(s) && t > 5) a.href = `https://www.youtube.com/watch?v=${s.embed}&t=${Math.floor(t)}s`;
   }, 1000);
 }
 
@@ -327,7 +376,7 @@ async function boot() {
   const [djs, sets, status] = await Promise.all([j('data/djs.json'), j('data/sets.json'), j('data/status.json')]);
   S.sets = (sets || []).map((s) => ({ ...s, hid: hid(s.id) }));
   S.setByHid = new Map(S.sets.map((s) => [s.hid, s]));
-  for (const s of S.sets) for (const d of s.djIds || []) S.counts.set(d, (S.counts.get(d) || 0) + 1);
+  for (const s of S.sets) if (!s.twinOf) for (const d of s.djIds || []) S.counts.set(d, (S.counts.get(d) || 0) + 1);
   // Profiles made from set titles (radio shows, DJs not on the list yet).
   const auto = new Map();
   for (const s of S.sets) if (s.auto && s.djIds?.[0] && !auto.has(s.djIds[0])) auto.set(s.djIds[0], { id: s.djIds[0], name: s.who, genre: s.source, auto: true });
