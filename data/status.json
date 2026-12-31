@@ -1,18 +1,18 @@
 {
-  "lastRun": "2026-12-31T05:24:14.869Z",
+  "lastRun": "2026-12-31T05:35:39.502Z",
   "youtubeKey": false,
   "sources": [
     {
       "name": "Boiler Room",
       "platform": "youtube",
-      "ok": true,
-      "items": 15
+      "ok": false,
+      "error": "HTTP 503"
     },
     {
       "name": "Cercle",
       "platform": "youtube",
       "ok": false,
-      "error": "HTTP 503"
+      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
     },
     {
       "name": "Mixmag",
@@ -33,16 +33,82 @@
       "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
     },
     {
+      "name": "DJ Mag",
+      "platform": "youtube",
+      "ok": false,
+      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+    },
+    {
+      "name": "The Lot Radio",
+      "platform": "youtube",
+      "ok": false,
+      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+    },
+    {
+      "name": "Keep Hush",
+      "platform": "youtube",
+      "ok": false,
+      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+    },
+    {
+      "name": "Tomorrowland",
+      "platform": "youtube",
+      "ok": false,
+      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+    },
+    {
+      "name": "Afterlife",
+      "platform": "youtube",
+      "ok": false,
+      "error": "needs YOUTUBE_API_KEY to look up a @handle; or give channelId"
+    },
+    {
       "name": "NTS Radio",
       "platform": "mixcloud",
       "ok": true,
-      "items": 40
+      "items": 50
     },
     {
       "name": "Worldwide FM",
       "platform": "mixcloud",
       "ok": true,
+      "items": 40
+    },
+    {
+      "name": "Rinse FM",
+      "platform": "mixcloud",
+      "ok": true,
+      "items": 4
+    },
+    {
+      "name": "The Lot Radio (Mixcloud)",
+      "platform": "mixcloud",
+      "ok": true,
+      "items": 40
+    },
+    {
+      "name": "Kiosk Radio",
+      "platform": "mixcloud",
+      "ok": true,
       "items": 30
+    },
+    {
+      "name": "Defected Radio",
+      "platform": "mixcloud",
+      "ok": true,
+      "items": 0
+    },
+    {
+      "name": "Honey Dijon",
+      "platform": "mixcloud",
+      "ok": true,
+      "items": 18
+    },
+    {
+      "name": "Carl Cox",
+      "platform": "mixcloud",
+      "ok": true,
+      "items": 20
     }
   ]
 }
