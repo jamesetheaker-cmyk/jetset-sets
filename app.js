@@ -127,14 +127,14 @@ function home() {
   if (!S.follows.size) return onboarding();
   const mine = S.sets.filter((s) => s.djIds?.some((d) => S.follows.has(d)));
   const fresh = S.lastVisit ? mine.filter((s) => s.published > S.lastVisit).length : 0;
-  return `<div class="top"><span class="brand">${esc(BRAND)}</span><a class="btn" href="#following">Edit follows</a></div>
+  return `<div class="top"><span class="brand"><b>${esc(BRAND)}</b></span><a class="btn" href="#following">Edit follows</a></div>
     <h1>New sets</h1>
     <p class="sub">${fresh ? `${fresh} new since your last visit · ` : ''}${nSets(mine.length)} from ${S.follows.size} you follow</p>
     ${platChips()}${lockChip()}
     ${listHtml('home', mine.filter(byPlat).slice(0, 150), S.sets.length ? 'Nothing from your follows on this platform yet.' : catalogueEmpty())}`;
 }
 function onboarding() {
-  return `<div class="top"><span class="brand">${esc(BRAND)}</span></div>
+  return `<div class="top"><span class="brand"><b>${esc(BRAND)}</b></span></div>
     <h1>Pick your DJs</h1>
     <p class="sub">Follow DJs and radio shows. Every new set they post on Mixcloud, SoundCloud or YouTube lands on your home screen.</p>
     ${djSearch()}<div id="djlist">${djSections('pick', (id) => S.picking.has(id))}</div>
