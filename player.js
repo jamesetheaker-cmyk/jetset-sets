@@ -22,16 +22,61 @@ function ytReady() {
   });
 }
 
-export function createPlayer(stage, { onEnded, onChange, onState, onStall }) {
+export function createPlayer(stage, ytBox, { onEnded, onChange, onState, onStall, onVideo }) {
   let cur = null, api = null, gen = 0, playing = false, pending = null;
   const setPlaying = (p) => { playing = p; onState?.(p); };
 
+  // One YouTube player for the whole visit, made as the app opens. A video is then cued into it
+  // (instant) and started from the listener's tap. Making a new player on the tap would start it
+  // outside the tap, which iPhone refuses, so a second tap was needed.
+  let yt = null, ytVid = null, flips = 0, best = 0, since = 0, dog = null;
+  const ytP = ytReady().then(() => new Promise((ok) => {
+    const div = document.createElement('div');
+    ytBox.appendChild(div);
+    const p = new YT.Player(div, {
+      width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0 },
+      events: {
+        onReady: () => { yt = p; ok(p); },
+        onStateChange: (e) => {
+          if (cur?.platform !== 'youtube' || cur.embed !== ytVid) return; // a cued preview, not what's playing
+          flips++;
+          if (e.data === 1) { setPlaying(true); if (!dog) watch(); }
+          else if (e.data === 2) setPlaying(false);
+          else if (e.data === 0) { setPlaying(false); onEnded?.(); }
+        },
+        onError: (e) => { if (cur?.platform === 'youtube') { clearInterval(dog); onStall?.(cur, 'error ' + e.data); } }
+      }
+    });
+  })).catch(() => null);
+  // Watchdog: if YouTube keeps starting and stopping without getting past the first seconds,
+  // it isn't streaming on this connection. Say so.
+  function watch() {
+    clearInterval(dog); since = Date.now(); flips = 0; best = 0;
+    const me = cur;
+    dog = setInterval(() => {
+      if (cur !== me || !yt) { clearInterval(dog); dog = null; return; }
+      best = Math.max(best, yt.getCurrentTime?.() ?? 0);
+      if (best > 4) { clearInterval(dog); return; }
+      if (Date.now() - since > 10000 && flips >= 3) { clearInterval(dog); onStall?.(cur, 'stuck'); }
+    }, 1000);
+  }
+  const ytApi = {
+    play: () => yt.playVideo(), pause: () => yt.pauseVideo(), seek: (s) => yt.seekTo(s, true),
+    time: async () => yt?.getCurrentTime?.() ?? 0, destroy: () => { try { yt.stopVideo(); } catch {} ytVid = null; }
+  };
+  function dropCurrent() {
+    try { api?.destroy?.(); } catch {}
+    if (cur?.platform === 'youtube') { try { yt?.stopVideo(); } catch {} ytVid = null; }
+    clearInterval(dog); dog = null;
+    api = null; stage.innerHTML = '';
+  }
+
   async function load(set, { start = 0, autoplay = false } = {}) {
     const my = ++gen;
-    try { api?.destroy?.(); } catch {}
-    api = null; cur = set; setPlaying(false);
+    dropCurrent();
+    cur = set; setPlaying(false);
     pending = autoplay ? start || 0 : null;
-    stage.innerHTML = '';
     onChange?.(set);
     const ready = (a) => {
       if (my !== gen) return;
@@ -41,44 +86,17 @@ export function createPlayer(stage, { onEnded, onChange, onState, onStall }) {
     };
 
     if (set.platform === 'youtube') {
-      const div = document.createElement('div');
-      div.className = 'yt';
-      stage.appendChild(div);
-      try { await ytReady(); } catch {
-        if (my !== gen) return;
-        div.className = '';
-        div.innerHTML = `<p class="note" style="padding:0 14px">YouTube's player didn't load. <a style="color:var(--lime)" href="${set.url}" target="_blank" rel="noopener">Open in YouTube ↗</a></p>`;
+      const p = await ytP;
+      if (my !== gen) return;
+      if (!p) {
+        stage.innerHTML = `<p class="note" style="padding:0 14px">YouTube's player didn't load. <a style="color:var(--lime)" href="${set.url}" target="_blank" rel="noopener">Open in YouTube ↗</a></p>`;
         return;
       }
-      if (my !== gen) return;
-      // Watchdog: if YouTube keeps starting and stopping without getting past the first seconds,
-      // it isn't streaming on this connection (often a VPN or a network YouTube has flagged). Say so.
-      let flips = 0, best = 0, since = 0, dog = null;
-      const watch = () => {
-        clearInterval(dog); since = Date.now(); flips = 0; best = 0;
-        dog = setInterval(() => {
-          if (my !== gen) return clearInterval(dog);
-          const t = p.getCurrentTime?.() ?? 0;
-          best = Math.max(best, t);
-          if (best > 4) return clearInterval(dog);
-          if (Date.now() - since > 10000 && flips >= 3) { clearInterval(dog); onStall?.(set, 'stuck'); }
-        }, 1000);
-      };
-      const p = new YT.Player(div, {
-        videoId: set.embed, width: '100%',
-        playerVars: { playsinline: 1, autoplay: autoplay ? 1 : 0, start: Math.floor(start), rel: 0 },
-        events: {
-          onReady: () => ready({ play: () => p.playVideo(), pause: () => p.pauseVideo(), seek: (s) => p.seekTo(s, true),
-            time: async () => p.getCurrentTime?.() ?? 0, destroy: () => p.destroy() }),
-          onStateChange: (e) => {
-            flips++;
-            if (e.data === 1) { setPlaying(true); if (!dog) watch(); }
-            else if (e.data === 2) setPlaying(false);
-            else if (e.data === 0) { setPlaying(false); onEnded?.(); }
-          },
-          onError: (e) => { clearInterval(dog); onStall?.(set, 'error ' + e.data); }
-        }
-      });
+      ytVid = set.embed; flips = 0;
+      if (autoplay) p.loadVideoById({ videoId: set.embed, startSeconds: start || 0 });
+      else p.cueVideoById({ videoId: set.embed, startSeconds: start || 0 });
+      api = ytApi; pending = null;
+      onChange?.(set);
     } else if (set.platform === 'mixcloud') {
       const f = document.createElement('iframe');
       f.height = 60; f.allow = 'autoplay; encrypted-media';
@@ -114,9 +132,30 @@ export function createPlayer(stage, { onEnded, onChange, onState, onStall }) {
     }
   }
 
+  // Show a YouTube set's video, cued and paused, while something else keeps playing, so that one
+  // tap can switch to it. Not possible while another YouTube video plays (one player).
+  function preview(set) {
+    if (cur?.platform === 'youtube') return false;
+    const go = (p) => { if (!p || cur?.platform === 'youtube') return; ytVid = set.embed; p.cueVideoById({ videoId: set.embed }); onVideo?.(); };
+    if (yt) go(yt); else ytP.then(go);
+    return true;
+  }
+
   // Play this set now. Returns true if it started; false if the phone wants a tap on the player itself.
   async function play(set, start) {
-    if (cur?.id !== set.id) await load(set, { start, autoplay: true });
+    if (set.platform === 'youtube' && yt) {
+      // Everything here runs inside the tap, which is what lets iPhone start the sound.
+      if (cur?.id !== set.id) {
+        gen++;
+        const cued = ytVid === set.embed;
+        try { if (cur?.platform !== 'youtube') api?.destroy?.(); } catch {}
+        stage.innerHTML = ''; clearInterval(dog); dog = null;
+        cur = set; api = ytApi; pending = null; setPlaying(false); flips = 0;
+        if (cued && start == null) yt.playVideo();
+        else { ytVid = set.embed; yt.loadVideoById({ videoId: set.embed, startSeconds: start || 0 }); }
+        onChange?.(set);
+      } else { if (start != null) yt.seekTo(start, true); yt.playVideo(); }
+    } else if (cur?.id !== set.id) await load(set, { start, autoplay: true });
     else if (api) { if (start != null) api.seek(start); api.play(); }
     else pending = start || 0;
     await new Promise((r) => setTimeout(r, 1500));
@@ -125,17 +164,20 @@ export function createPlayer(stage, { onEnded, onChange, onState, onStall }) {
 
   function stop() {
     gen++;
-    try { api?.destroy?.(); } catch {}
-    api = null; cur = null; stage.innerHTML = ''; setPlaying(false); onChange?.(null);
+    dropCurrent();
+    try { yt?.stopVideo(); } catch {}
+    ytVid = null;
+    cur = null; setPlaying(false); onChange?.(null);
   }
 
   return {
-    load, play, stop,
+    load, play, stop, preview,
     toggle: () => api && (playing ? api.pause() : api.play()),
     pause: () => { if (api && playing) api.pause(); },
     seek: (s) => api?.seek(s),
     time: () => (api ? api.time() : Promise.resolve(0)),
     get current() { return cur; },
-    get playing() { return playing; }
+    get playing() { return playing; },
+    get ytVideo() { return ytVid; }
   };
 }

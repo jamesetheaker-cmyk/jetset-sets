@@ -49,8 +49,9 @@ function ago(iso) {
 }
 
 // ---------- player ----------
-const player = createPlayer($('#stage'), {
+const player = createPlayer($('#stage'), $('#yt'), {
   onEnded: () => next(),
+  onVideo: () => layout(),
   onStall: (set, why) => {
     console.warn('YouTube playback problem:', why, set.embed);
     S.stalled = { hid: set.hid, why };
@@ -85,29 +86,33 @@ const player = createPlayer($('#stage'), {
   }
 });
 
-// A YouTube video sits at the top of its own set page, full width, like cover art. Anywhere else it
-// rides in the player bar. The player is never moved in the page (that would restart it): the bar
-// itself is placed over a slot in the set page.
-// Away from its page a YouTube video keeps playing in a 200 x 200 px tile beside the controls:
+// YouTube's player is one element for the whole visit (#yt). On a YouTube set's page it sits over
+// the page's video slot, full width, like cover art, also while it is only cued for a one-tap start.
+// Anywhere else, while a YouTube set plays, it shrinks to a 200 x 200 px tile inside the player bar:
 // YouTube's rules allow a smaller player but never one under 200 x 200 px, covered or hidden.
+// It is never moved in the page (that would restart it), only placed over other elements.
 function layout() {
   requestAnimationFrame(() => {
-    const cur = player.current, slot = $('#heroSlot'), dock = $('#dock');
-    const hero = !!(cur && slot && cur.platform === 'youtube' && slot.dataset.hid === cur.hid);
-    const mini = !!(cur && cur.platform === 'youtube' && !hero);
+    const cur = player.current, slot = $('#heroSlot'), dock = $('#dock'), box = $('#yt');
+    const hero = !!(slot && player.ytVideo && slot.dataset.embed === player.ytVideo);
+    const mini = !hero && cur?.platform === 'youtube';
     document.body.classList.toggle('hero', hero);
     document.body.classList.toggle('ytmini', mini);
     dockState();
+    document.body.style.setProperty('--dock', cur ? dock.offsetHeight + 'px' : '0px');
     if (hero) {
-      slot.style.height = $('#stage').offsetHeight + 'px';
-      dock.style.top = (slot.getBoundingClientRect().top + window.scrollY) + 'px';
-      document.body.style.setProperty('--dock', '0px');
+      const r = slot.getBoundingClientRect();
+      Object.assign(box.style, { position: 'absolute', left: r.left + window.scrollX + 'px', top: r.top + window.scrollY + 'px', width: r.width + 'px', height: r.height + 'px' });
+    } else if (mini) {
+      const r = dock.getBoundingClientRect();
+      Object.assign(box.style, { position: 'fixed', left: r.left + 1.5 + 'px', top: r.bottom - 201.5 + 'px', width: '200px', height: '200px' });
     } else {
-      dock.style.top = '';
-      document.body.style.setProperty('--dock', cur ? dock.offsetHeight + 'px' : '0px');
+      Object.assign(box.style, { position: 'fixed', left: '-10000px', top: '0px', width: '200px', height: '200px' });
     }
   });
 }
+document.fonts?.ready.then(() => layout());
+window.addEventListener('load', () => layout());
 window.addEventListener('resize', layout);
 window.qPlayer = player; // for diagnostics
 $('#dockClose').onclick = () => player.stop();
@@ -316,7 +321,7 @@ function setPage(s) {
   const art = s.thumb ? `<div class="cover"><img src="${esc(s.thumb)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></div>` : '';
   const pl = playable(s);
   return `${brandBar(backBtn())}
-    ${vid && !handoff(s) ? `<div id="heroSlot" class="heroslot" data-hid="${s.hid}"></div>` : art}
+    ${vid && !handoff(s) ? `<div id="heroSlot" class="heroslot" data-hid="${s.hid}" data-embed="${esc(pl.embed)}"${s.thumb ? ` style="background-image:url('${esc(s.thumb)}')"` : ''}></div>` : art}
     <p class="kicker">${esc(djs.map((d) => d.name).join(' · ') || s.who)}</p>
     <h1 style="margin-top:0;font-size:24px">${esc(label(s))}</h1>
     <p class="sub">${esc(s.source)} · ${ago(s.published)}${s.duration ? ' · ' + dur(s.duration) : ''} · <span class="tag">${PLAT[pl.platform]}${vid ? ' · video' : ''}</span></p>
@@ -325,7 +330,7 @@ function setPage(s) {
       <button class="btn" id="saveBtn" aria-pressed="${sv}">${sv ? 'Saved ✓' : 'Save'}</button>
     </div>
     ${s.audio ? `<div class="btns"><button class="btn" id="vidBtn">${vid ? 'Audio only · plays with screen locked' : 'Watch the video instead'}</button></div>` : ''}
-    <p class="note stall" id="stallNote" ${S.stalled?.hid === s.hid ? '' : 'hidden'}>YouTube won't stream this here: it keeps restarting${S.stalled?.why?.startsWith('error') ? ' (' + esc(S.stalled.why) + ')' : ''}. This usually means YouTube has flagged the connection: a VPN, or some hotel and public Wi-Fi. Switch the VPN off or change network, then tap Play again${s.audio ? ', or use the audio copy' : ''}. <a class="lnk" href="${esc(s.url)}" target="_blank" rel="noopener">Open in YouTube ↗</a></p>
+    <p class="note stall" id="stallNote" ${S.stalled?.hid === s.hid ? '' : 'hidden'}>YouTube won't stream this here: it keeps restarting${S.stalled?.why?.startsWith('error') ? ' (' + esc(S.stalled.why) + ')' : ''}. YouTube has flagged this connection. Turning your VPN on or off, or changing network, usually fixes it; then tap Play again${s.audio ? ', or use the audio copy' : ''}. <a class="lnk" href="${esc(s.url)}" target="_blank" rel="noopener">Open in YouTube ↗</a></p>
     <p class="note">${s.audio ? (vid ? 'Video from YouTube. YouTube stops when the phone locks; switch to audio to keep listening.' : `Audio from ${esc(s.audio.source)} on ${PLAT[s.audio.platform]}: keeps playing with the screen locked.`)
       : handoff(s) ? 'Opens in the YouTube app. With YouTube Premium it keeps playing when the phone locks.'
       : vid ? 'Video from YouTube. YouTube stops when the phone locks. No audio copy of this set has been found yet; it is checked every 30 minutes.' : 'Keeps playing with the screen locked.'}</p>
@@ -378,6 +383,8 @@ function bind(h) {
   // Put the platform's player on screen straight away, so the first tap can start it.
   if (handoff(s)) { if (player.current?.id === s.id) player.stop(); }
   else if (!player.current || (!player.playing && player.current.id !== s.id)) player.load(playable(s));
+  // Something else is playing: cue this page's video anyway, so one tap switches to it.
+  else if (player.current.id !== s.id && isVideo(s)) player.preview(playable(s));
   else if (player.current.id === s.id && player.current.platform !== playable(s).platform && !player.playing) player.load(playable(s));
   layout();
   const vb = $('#vidBtn');
