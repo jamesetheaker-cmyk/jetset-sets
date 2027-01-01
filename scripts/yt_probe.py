@@ -5,7 +5,7 @@ URL = "https://jamesetheaker-cmyk.github.io/jetset-sets/"
 
 async def probe(p, kind):
     dev = p.devices["iPhone 15"] if kind == "webkit" else {"viewport": {"width": 390, "height": 844}}
-    b = await (p.webkit if kind == "webkit" else p.chromium).launch()
+    b = await (p.webkit.launch() if kind == "webkit" else p.chromium.launch(channel="chrome", args=["--autoplay-policy=no-user-gesture-required"]))
     ctx = await b.new_context(**dev)
     pg = await ctx.new_page()
     logs = []
@@ -25,24 +25,28 @@ async def probe(p, kind):
     print(kind, "opened YouTube set:", opened, await pg.evaluate("location.hash"))
     await pg.click("#playBtn"); 
     samples = []
-    for i in range(25):
+    hook = """(()=>{const v=document.querySelector('video'); if(!v) return 'no video'; if(v.__hooked) return 'ok';
+      v.__hooked=1; window.__ev=[]; ['loadstart','emptied','playing','pause','waiting','seeking','seeked','ended','stalled','error','ratechange'].forEach(n=>v.addEventListener(n,()=>window.__ev.push(n+'@'+v.currentTime.toFixed(2)+' rs'+v.readyState))); return 'hooked'})()"""
+    for i in range(30):
         await pg.wait_for_timeout(1000)
         fr = next((f for f in pg.frames if "youtube" in f.url), None)
         v = None
         if fr:
             try:
-                v = await fr.evaluate("""(()=>{const v=document.querySelector('video');const err=document.querySelector('.ytp-error, .ytp-error-content-wrap-reason');
-                  return {vt: v? Math.round(v.currentTime*10)/10 : null, paused: v? v.paused:null, ready: v? v.readyState:null, verr: v&&v.error? v.error.code:null,
-                          src: v? (v.currentSrc||'').slice(0,60):null, msg: err? err.innerText.slice(0,160): null, cls: (document.querySelector('#movie_player')||{}).className?.slice(0,160)}})()""")
+                h = await fr.evaluate(hook)
+                v = await fr.evaluate("""(()=>{const v=document.querySelector('video');const err=document.querySelector('.ytp-error');
+                  const ev=(window.__ev||[]).splice(0);
+                  return {vt: v? Math.round(v.currentTime*10)/10 : null, paused: v? v.paused:null, ready: v? v.readyState:null,
+                          msg: err? err.innerText.slice(0,160): null, ev}})()""")
             except Exception as e:
                 v = {"frame_error": str(e)[:100]}
-        app = await pg.evaluate("(async()=>({t: Math.round((await window.qPlayer.time())*10)/10, playing: window.qPlayer.playing}))()")
+        app = await pg.evaluate("(async()=>({t: Math.round((await window.qPlayer.time())*10)/10, playing: window.qPlayer.playing, body: document.body.className}))()")
         samples.append({"app": app, "yt": v})
-        if i == 6 and fr:
-            try:
-                await fr.click(".ytp-large-play-button, .ytp-play-button", timeout=3000); print(kind, "tapped YouTube's own play button")
-            except Exception as e:
-                print(kind, "could not tap YouTube play:", str(e)[:100])
+        if i == 5 and not app["playing"]:
+            box = await pg.evaluate("(()=>{const r=document.querySelector('#stage iframe').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+            top = await pg.evaluate("(([x,y])=>{const e=document.elementFromPoint(x,y);return e? e.tagName+'#'+e.id+'.'+e.className:null})", box)
+            print(kind, "element on top of the video centre:", top)
+            await pg.mouse.click(*box); print(kind, "tapped the video centre")
     for s_ in samples: print(kind, json.dumps(s_))
     await pg.screenshot(path=f"yt_{kind}.png")
     for l in logs[-25:]: print(kind, l)
