@@ -116,3 +116,7 @@ body.ytmini .ytbox{border-radius:12px 0 0 12px}
 body.ytmini #dock{padding-left:200px;min-height:203px;display:flex;flex-direction:column}
 body.ytmini .dockbar{flex:1;flex-wrap:wrap;align-content:space-between;padding:10px 8px;position:relative}
 body.ytmini #stage{display:none}
+.gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:22px;height:44px;padding:0 16px;font:500 14px/1 Roboto,Arial,sans-serif;cursor:pointer}
+.toast{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:600px;margin:0 auto;background:#0d0d0d;border:1.5px solid var(--lime);border-radius:14px;padding:12px 14px;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.85)}
+.toast p{margin:0;flex:1 1 100%;font-size:13px}
+.toast .lnk{background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer}

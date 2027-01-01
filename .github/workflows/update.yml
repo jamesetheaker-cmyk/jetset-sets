@@ -39,6 +39,14 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           git add data/sets.json data/status.json data/resolved.json 2>/dev/null; git add data/sets.json data/status.json
           git diff --cached --quiet || git commit -m "Catalogue update" && git push || true
+      - name: Sign-in settings
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          node -e 'const c={supabaseUrl:process.env.SUPABASE_URL||null,supabaseAnonKey:process.env.SUPABASE_ANON_KEY||null};require("fs").writeFileSync("config.js","window.Q_CONFIG="+JSON.stringify(c)+";\n")'
+          # Keep the free Supabase project awake (it pauses after a week with no requests).
+          if [ -n "$SUPABASE_URL" ]; then curl -s -o /dev/null -w "supabase ping %{http_code}\n" "$SUPABASE_URL/rest/v1/ping?select=id" -H "apikey: $SUPABASE_ANON_KEY" || true; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

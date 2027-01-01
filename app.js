@@ -1,5 +1,6 @@
 import { createPlayer } from './player.js';
 import { rankSets } from './rank.js';
+import * as auth from './auth.js';
 
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -7,8 +8,13 @@ const BRAND = document.querySelector('meta[name=application-name]')?.content || 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('jetset:' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('jetset:' + k, JSON.stringify(v)); } catch {} }
+  set(k, v) {
+    try { localStorage.setItem('jetset:' + k, JSON.stringify(v)); } catch {}
+    if ((k === 'follows' || k === 'saved' || k === 'history') && auth.currentUser()) auth.save(snapshot());
+    if ((k === 'follows' || k === 'saved') && !auth.currentUser()) askToSignIn();
+  }
 };
+const snapshot = () => ({ follows: [...S.follows], saved: [...S.saved], history: S.history });
 
 const S = {
   djs: [], sets: [], djById: new Map(), setByHid: new Map(), counts: new Map(), status: null,
@@ -259,6 +265,52 @@ function home() {
     ${platChips()}${lockChip()}
     ${ranked.length ? ranked.map((r) => row(r.s, 'home', r.why)).join('') : `<p class="empty">${S.sets.length ? 'Nothing new on this platform in the last 30 days.' : catalogueEmpty()}</p>`}`;
 }
+const G_LOGO = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.5 5.8c4.4-4 6.8-10 6.8-17.2z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.2-8.4 2.2-6.3 0-11.6-4.2-13.5-9.9l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>`;
+const googleBtn = (id = 'gBtn') => `<button class="gbtn" id="${id}">${G_LOGO}<span>Continue with Google</span></button>`;
+function account() {
+  if (!auth.enabled) return '';
+  const u = auth.currentUser();
+  return `<h2>ACCOUNT</h2>${u
+    ? `<p class="note">Signed in as <b>${esc(u.email)}</b>. Your follows, saved sets and listening history are kept on every device you sign in on.</p>
+       <div class="btns"><button class="btn" id="outBtn">Sign out</button><button class="btn" id="delBtn">Delete account</button></div>`
+    : `<p class="note">Optional. Keeps your follows, saved sets and listening history on every device. Listening never needs an account.</p>${googleBtn()}`}
+    <p class="note"><a class="lnk" href="#privacy">Privacy</a></p>`;
+}
+function askToSignIn() {
+  if (!auth.enabled || auth.currentUser()) return;
+  const last = store.get('signinAsked', 0);
+  if (Date.now() - last < 7 * 864e5 || $('#toast')) return;
+  store.set('signinAsked', Date.now());
+  const t = document.createElement('div');
+  t.id = 'toast'; t.className = 'toast';
+  t.innerHTML = `<p>Keep your follows and saved sets on every device.</p>${googleBtn('gToast')}<button class="lnk" id="toastNo">Not now</button>`;
+  document.body.appendChild(t);
+  $('#gToast').onclick = () => auth.signIn();
+  $('#toastNo').onclick = () => t.remove();
+  setTimeout(() => t.remove(), 15000);
+}
+function privacy() {
+  return `${brandBar(backBtn())}<h1>Privacy</h1>
+    <p class="note">Q.aggregator is run by Maplesun Limited, the data controller for the account feature. Contact: <b>[PRIVACY CONTACT EMAIL]</b>.</p>
+    <h2>WITHOUT AN ACCOUNT</h2>
+    <p class="note">Follows, saved sets and listening history stay in this browser on this device. Nothing about you is sent to us.</p>
+    <h2>WITH AN ACCOUNT</h2>
+    <p class="note">If you choose "Continue with Google", we receive your Google email address and keep it with your follows, saved sets and listening history (which sets you played and for how long), so they work on every device and, later, to recommend sets. We do not sell it or use it for advertising.</p>
+    <p class="note">Basis: providing the service you asked for (contract). Stored with Supabase (our database provider) in the EU region; sign-in by Google. Kept until you delete your account.</p>
+    <p class="note">Delete your account at any time from the DJs tab: the login and everything stored with it are erased at once. You can also ask us for a copy or correction, and complain to your data protection authority.</p>
+    <h2>THE PLAYERS</h2>
+    <p class="note">Sets play in YouTube's, Mixcloud's and SoundCloud's own players, which are governed by those companies' privacy policies.</p>`;
+}
+async function admin() {
+  const st = await auth.adminStats();
+  const box = $('#adminStats');
+  if (!box) return;
+  if (!st) { box.innerHTML = '<p class="note">Sign in with the admin Google account first.</p>'; return; }
+  if (st.error) { box.innerHTML = `<p class="note">${esc(st.error)}</p>`; return; }
+  const rows = [['Accounts', st.accounts], ['New in 7 days', st.new_7d], ['Signed in, 7 days', st.signed_in_7d], ['Signed in, 30 days', st.signed_in_30d], ['Listening, 7 days', st.active_7d], ['Follows', st.follows], ['Saved sets', st.saved]];
+  box.innerHTML = `<div class="grid">${rows.map(([k, v]) => `<div class="pick"><b>${v}</b><span>${k}</span></div>`).join('')}</div>`;
+}
+
 function following() {
   const st = S.status;
   const okN = st?.sources?.filter((x) => x.ok).length ?? 0;
@@ -267,6 +319,7 @@ function following() {
     <p class="sub">${S.follows.size} followed. Tap to follow or unfollow. New sets from DJs you follow show at the top of Home.</p>
     ${mine.length ? `<div class="grid" style="margin-top:12px">${mine.map((d) => djButton(d, 'toggle', true)).join('')}</div>` : ''}
     ${djSearch()}<div id="djlist">${djSections('toggle', (id) => S.follows.has(id))}</div>
+    ${account()}
     <h2>YOUTUBE PREMIUM</h2>
     <div class="chips"><button class="chip" id="premChip" aria-pressed="${S.premium}">${S.premium ? '✓ ' : ''}I have YouTube Premium</button></div>
     <p class="note">On: video-only sets open in the YouTube app (tracklist taps jump to that track), where Premium keeps them playing with the screen locked. Sets with an audio copy still play here.</p>
@@ -349,7 +402,8 @@ function render() {
   const tab = h.startsWith('dj-') ? 'following' : isSet ? '' : h;
   document.querySelectorAll('nav.tabs a').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   lists['queue-view'] = S.queue;
-  const html = h === 'home' ? home() : h === 'search' ? search() : h === 'following' ? following() : h === 'saved' ? saved()
+  const html = h === 'privacy' ? privacy() : h === 'admin' ? `${brandBar(backBtn())}<h1>Users</h1><div id="adminStats"><p class="note">Loading…</p></div>`
+    : h === 'home' ? home() : h === 'search' ? search() : h === 'following' ? following() : h === 'saved' ? saved()
     : h.startsWith('dj-') ? dj(h.slice(3)) : isSet ? setPage(S.setByHid.get(h)) : home();
   view.innerHTML = html;
   bind(h);
@@ -360,6 +414,13 @@ function render() {
 function bind(h) {
   view.querySelectorAll('[data-plat]').forEach((b) => b.onclick = () => { S.platform = b.dataset.plat; render(); });
   const mb = $('#mixBtn'); if (mb) mb.onclick = () => { S.seed = (Math.random() * 2 ** 31) | 0; S.visit = Date.now(); render(); };
+  if (h === 'admin') admin();
+  const gb = $('#gBtn'); if (gb) gb.onclick = () => auth.signIn();
+  const ob = $('#outBtn'); if (ob) ob.onclick = async () => { await auth.signOut(); render(); };
+  const db = $('#delBtn'); if (db) db.onclick = async () => {
+    if (!confirm('Delete your Q account and everything stored with it? This cannot be undone. Follows and saved sets stay on this phone.')) return;
+    try { await auth.deleteAccount(); render(); } catch (e) { alert('Could not delete the account: ' + e.message); }
+  };
   const pc = $('#premChip'); if (pc) pc.onclick = () => { S.premium = !S.premium; store.set('premium', S.premium); render(); };
   const lc = $('#lockChip'); if (lc) lc.onclick = () => { S.locked = !S.locked; store.set('locked', S.locked); render(); };
   view.querySelectorAll('[data-len]').forEach((b) => b.onclick = () => { S.length = b.dataset.len; render(); });
@@ -460,6 +521,19 @@ async function boot() {
   S.status = status;
   render();
   setTimeout(() => store.set('lastVisit', new Date().toISOString()), 4000);
+  let synced = null;
+  auth.onUser(async (u) => {
+    if (!u || synced === u.id) { if (!u) synced = null; return; }
+    synced = u.id;
+    const remote = await auth.load();
+    const m = auth.merge(snapshot(), remote);
+    S.follows = new Set(m.follows); S.saved = new Set(m.saved); S.history = m.history;
+    for (const [k, v] of Object.entries(m)) { try { localStorage.setItem('jetset:' + k, JSON.stringify(v)); } catch {} }
+    auth.save(m);
+    $('#toast')?.remove();
+    render();
+  });
+  auth.start();
 }
 boot();
 
