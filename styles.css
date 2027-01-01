@@ -116,3 +116,4 @@ body.ytmini .dockbar{position:relative}
 body.ytmini #dockClose{position:absolute;top:4px;right:4px}
 body.ytmini .docklink{padding-right:36px}
 .h1row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.h1row .chip{margin-bottom:6px;flex:none}
+.note.stall{color:#ffb4a8;border:1px solid #5a2a24;border-radius:10px;padding:10px 12px}

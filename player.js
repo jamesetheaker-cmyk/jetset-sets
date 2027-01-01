@@ -22,7 +22,7 @@ function ytReady() {
   });
 }
 
-export function createPlayer(stage, { onEnded, onChange, onState }) {
+export function createPlayer(stage, { onEnded, onChange, onState, onStall }) {
   let cur = null, api = null, gen = 0, playing = false, pending = null;
   const setPlaying = (p) => { playing = p; onState?.(p); };
 
@@ -51,13 +51,32 @@ export function createPlayer(stage, { onEnded, onChange, onState }) {
         return;
       }
       if (my !== gen) return;
+      // Watchdog: if YouTube keeps starting and stopping without getting past the first seconds,
+      // it isn't streaming on this connection (often a VPN or a network YouTube has flagged). Say so.
+      let flips = 0, best = 0, since = 0, dog = null;
+      const watch = () => {
+        clearInterval(dog); since = Date.now(); flips = 0; best = 0;
+        dog = setInterval(() => {
+          if (my !== gen) return clearInterval(dog);
+          const t = p.getCurrentTime?.() ?? 0;
+          best = Math.max(best, t);
+          if (best > 4) return clearInterval(dog);
+          if (Date.now() - since > 10000 && flips >= 3) { clearInterval(dog); onStall?.(set, 'stuck'); }
+        }, 1000);
+      };
       const p = new YT.Player(div, {
         videoId: set.embed, width: '100%',
         playerVars: { playsinline: 1, autoplay: autoplay ? 1 : 0, start: Math.floor(start), rel: 0 },
         events: {
           onReady: () => ready({ play: () => p.playVideo(), pause: () => p.pauseVideo(), seek: (s) => p.seekTo(s, true),
             time: async () => p.getCurrentTime?.() ?? 0, destroy: () => p.destroy() }),
-          onStateChange: (e) => { if (e.data === 1) setPlaying(true); else if (e.data === 2) setPlaying(false); else if (e.data === 0) { setPlaying(false); onEnded?.(); } }
+          onStateChange: (e) => {
+            flips++;
+            if (e.data === 1) { setPlaying(true); if (!dog) watch(); }
+            else if (e.data === 2) setPlaying(false);
+            else if (e.data === 0) { setPlaying(false); onEnded?.(); }
+          },
+          onError: (e) => { clearInterval(dog); onStall?.(set, 'error ' + e.data); }
         }
       });
     } else if (set.platform === 'mixcloud') {

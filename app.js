@@ -51,6 +51,12 @@ function ago(iso) {
 // ---------- player ----------
 const player = createPlayer($('#stage'), {
   onEnded: () => next(),
+  onStall: (set, why) => {
+    console.warn('YouTube playback problem:', why, set.embed);
+    S.stalled = { hid: set.hid, why };
+    const n = $('#stallNote');
+    if (n && location.hash.slice(1) === set.hid) n.hidden = false;
+  },
   onChange: (set) => {
     $('#dock').hidden = !set;
     $('#dockHint').hidden = true;
@@ -319,6 +325,7 @@ function setPage(s) {
       <button class="btn" id="saveBtn" aria-pressed="${sv}">${sv ? 'Saved ✓' : 'Save'}</button>
     </div>
     ${s.audio ? `<div class="btns"><button class="btn" id="vidBtn">${vid ? 'Audio only · plays with screen locked' : 'Watch the video instead'}</button></div>` : ''}
+    <p class="note stall" id="stallNote" ${S.stalled?.hid === s.hid ? '' : 'hidden'}>YouTube won't stream this here: it keeps restarting${S.stalled?.why?.startsWith('error') ? ' (' + esc(S.stalled.why) + ')' : ''}. This usually means YouTube has flagged the connection: a VPN, or some hotel and public Wi-Fi. Switch the VPN off or change network, then tap Play again${s.audio ? ', or use the audio copy' : ''}. <a class="lnk" href="${esc(s.url)}" target="_blank" rel="noopener">Open in YouTube ↗</a></p>
     <p class="note">${s.audio ? (vid ? 'Video from YouTube. YouTube stops when the phone locks; switch to audio to keep listening.' : `Audio from ${esc(s.audio.source)} on ${PLAT[s.audio.platform]}: keeps playing with the screen locked.`)
       : handoff(s) ? 'Opens in the YouTube app. With YouTube Premium it keeps playing when the phone locks.'
       : vid ? 'Video from YouTube. YouTube stops when the phone locks. No audio copy of this set has been found yet; it is checked every 30 minutes.' : 'Keeps playing with the screen locked.'}</p>
