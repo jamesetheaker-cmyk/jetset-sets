@@ -27,10 +27,23 @@ async def probe(p, kind):
     samples = []
     for i in range(25):
         await pg.wait_for_timeout(1000)
-        st = await pg.evaluate("""(async()=>{const f=document.querySelector('#stage iframe');return {t: Math.round((await window.qPlayer.time())*10)/10, playing: window.qPlayer.playing, body:document.body.className, w:f?f.clientWidth:0, h:f?f.clientHeight:0}})()""")
-        samples.append(st)
-    # ask the player for its time via the app's player object is not exposed; read the YouTube iframe state via postMessage events
-    for s in samples: print(kind, json.dumps(s))
+        fr = next((f for f in pg.frames if "youtube" in f.url), None)
+        v = None
+        if fr:
+            try:
+                v = await fr.evaluate("""(()=>{const v=document.querySelector('video');const err=document.querySelector('.ytp-error, .ytp-error-content-wrap-reason');
+                  return {vt: v? Math.round(v.currentTime*10)/10 : null, paused: v? v.paused:null, ready: v? v.readyState:null, verr: v&&v.error? v.error.code:null,
+                          src: v? (v.currentSrc||'').slice(0,60):null, msg: err? err.innerText.slice(0,160): null, cls: (document.querySelector('#movie_player')||{}).className?.slice(0,160)}})()""")
+            except Exception as e:
+                v = {"frame_error": str(e)[:100]}
+        app = await pg.evaluate("(async()=>({t: Math.round((await window.qPlayer.time())*10)/10, playing: window.qPlayer.playing}))()")
+        samples.append({"app": app, "yt": v})
+        if i == 6 and fr:
+            try:
+                await fr.click(".ytp-large-play-button, .ytp-play-button", timeout=3000); print(kind, "tapped YouTube's own play button")
+            except Exception as e:
+                print(kind, "could not tap YouTube play:", str(e)[:100])
+    for s_ in samples: print(kind, json.dumps(s_))
     await pg.screenshot(path=f"yt_{kind}.png")
     for l in logs[-25:]: print(kind, l)
     await b.close()
