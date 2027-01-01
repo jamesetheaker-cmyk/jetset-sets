@@ -103,6 +103,7 @@ function layout() {
   });
 }
 window.addEventListener('resize', layout);
+window.qPlayer = player; // for diagnostics
 $('#dockClose').onclick = () => player.stop();
 setInterval(() => {
   const cur = player.current;
